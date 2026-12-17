@@ -1,0 +1,92 @@
+// شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
+// AboEliasEduApps-AEEA
+'use strict';
+const WEB_VER = '3';
+const A = window.Android || null;
+const $ = id => document.getElementById(id);
+const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
+const PK = ['fajr','sunrise','dhuhr','asr','maghrib','isha'];
+const HM = ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+const GM = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const CLIENT = Math.random().toString(36).slice(2,10);
+
+// ---------------- الإعدادات ----------------
+const DEF = {
+  loc: {name:'جدة', cc:'SA', lat:21.4858, lng:39.1925, method:'uq', asr:'1', adj:[0,0,0,0,0,0], auto:true, how:''},
+  hAdj: 0, imsak: 10,
+  mode: 'far', orient: 'auto', rot: 0,
+  clock: {style:'flap', font:'Reem Kufi', sec:false, digits:'hindi', h24:false, ampm:false},
+  show: {date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, ringMode:'prev', ringBefore:60, mqSize:100},
+  iq: {fajr:25, dhuhr:20, asr:20, maghrib:10, isha:20}, iqSec:true,
+  iqPulse: {sound:true, every:20, vol:0.35},
+  jum: {iq:0, quiet:45},
+  adhanScr: 3, prayMin: 10, afterMin: 5,
+  snd: {pre:true, takbeer:true, toot:true, voice:true, vol:0.9, takbeerFile:'', voiceFile:'', on:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true}},
+  dhikr: {on:true, everyS:60, durS:15, off:{}},
+  had: {every:40},
+  vr: {on:false, every:10, clips:[], tts:true},
+  occ: {ramadan:true, eid:true, fasting:{arafah:true, tasua:true, ashura:true, d11:true, monthu:false, white:false, shawwal:false}, greetEvery:2},
+  night: {on:false, after:90, before:30, dim:0.03},
+  pulse: {on:true, every:15, count:3, pal:'rainbow'},
+  bg: {fav:['p:0:0','p:1:1','p:2:2','p:5:4','p:4:3','p:13:6','p:8:9','p:9:8','p:14:5','p:3:7','p:15:2','p:16:1','q:0:0','q:1:1','q:2:2','q:5:3','q:11:6','q:3:9','q:4:2','q:6:0','q:7:1','p:6:10','q:0:11'],
+       rotate:30, sched:{}, occasion:true, friday:true, fridayPal:4, photos:[]},
+  text: 'auto',
+  timer: {h:0, m:10},
+  _ts: 0, _by: ''
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+let cfg;
+function merge(d, s){ if(!s||typeof s!=='object'||Array.isArray(s)) return s===undefined?d:s; if(Array.isArray(d)) return Array.isArray(s)?s:d; const o={}; for(const k in d) o[k]=(k in s)?merge(d[k],s[k]):d[k]; for(const k in s) if(!(k in d)) o[k]=s[k]; return o; }
+function rawLoad(){ let s=null; try{ if(A&&A.load) s=A.load('cfg'); }catch(e){} if(!s){ try{ s=localStorage.getItem('shasha_cfg'); }catch(e){} } return s; }
+function loadCfg(){ try{ cfg=merge(clone(DEF), JSON.parse(rawLoad()||'{}')); }catch(e){ cfg=clone(DEF); } }
+function storeCfgLocal(){ const s=JSON.stringify(cfg); try{ localStorage.setItem('shasha_cfg', s); }catch(e){} try{ A&&A.store&&A.store('cfg', s); }catch(e){} }
+function saveCfg(){ cfg._ts=Date.now(); cfg._by=CLIENT; storeCfgLocal(); if(window.onCfgSaved) onCfgSaved(); }
+function kv(k, v){ // تخزين صغير دائم
+  if(v===undefined){ let s=null; try{ if(A&&A.load) s=A.load(k); }catch(e){} if(!s){ try{ s=localStorage.getItem('shasha_'+k); }catch(e){} } return s; }
+  try{ localStorage.setItem('shasha_'+k, v); }catch(e){} try{ A&&A.store&&A.store(k, v); }catch(e){}
+}
+loadCfg();
+
+// ---------------- أدوات ----------------
+const HD = '٠١٢٣٤٥٦٧٨٩';
+const dg = s => cfg.clock.digits==='hindi' ? String(s).replace(/\d/g, d=>HD[d]) : String(s);
+const p2 = n => (n<10?'0':'')+n;
+function hm(ms, withAp){ const d=new Date(ms); let h=d.getHours(); const m=d.getMinutes(); const ap=h<12?'ص':'م'; if(!cfg.clock.h24) h=h%12||12; return dg(h+':'+p2(m))+(withAp&&!cfg.clock.h24?' '+ap:''); }
+function toast(t, ms){ const e=$('toast'); if(!e) return; e.textContent=t; e.style.display='block'; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display='none', ms||3500); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const httpCb={};
+window.onHttp=(id, body)=>{ const f=httpCb[id]; delete httpCb[id]; if(f) f(body); };
+function http(url, cb){
+  const id='h'+Math.random().toString(36).slice(2);
+  if(A && A.httpGet){ httpCb[id]=cb; A.httpGet(id, url); }
+  else fetch(url).then(r=>r.ok?r.text():null).then(cb).catch(()=>cb(null));
+}
+let lpT=null;
+function longPress(el, ms, fn){
+  const start=()=>{ clearTimeout(lpT); lpT=setTimeout(()=>{ lpT=null; fn(); }, ms); };
+  const end=()=>{ clearTimeout(lpT); };
+  el.addEventListener('touchstart', start, {passive:true}); el.addEventListener('touchend', end); el.addEventListener('touchmove', end, {passive:true});
+  el.addEventListener('mousedown', start); el.addEventListener('mouseup', end); el.addEventListener('mouseleave', end);
+}
+// بحث المدن عبر الإنترنت (احتياط إذا لم تتوفر قاعدة المدن في الجهاز)
+function searchCityOnline(q, cb){
+  http('https://geocoding-api.open-meteo.com/v1/search?count=15&language=ar&name='+encodeURIComponent(q), b=>{
+    try{ cb((JSON.parse(b).results||[]).map(r=>({name:r.name, country:r.country||'', cc:r.country_code||'', lat:r.latitude, lng:r.longitude, tz:r.timezone}))); }catch(e){ cb([]); }
+  });
+}
+
+// ---------------- الوسائط (صور وأصوات) ----------------
+// m:مفتاح = من الجوال عبر Firebase، l:مسار = ملف في الشاشة، w:رابط = صورة من الإنترنت
+let MEDIA={}; try{ MEDIA=JSON.parse(kv('media')||'{}'); }catch(e){}
+let WMAP={}; try{ WMAP=JSON.parse(kv('wmap')||'{}'); }catch(e){}
+function mediaURL(id){
+  if(!id) return '';
+  if(id.startsWith('m:')) return MEDIA[id.slice(2)]||'';
+  if(id.startsWith('l:')) return id.slice(2);
+  if(id.startsWith('w:')) return WMAP[id.slice(2)]||id.slice(2);
+  if(id.startsWith('u:')){ const p=id.slice(2), i=p.indexOf('/files/'); return i>=0?'local/'+p.slice(i+7):p; }
+  if(id.startsWith('file://')){ const i=id.indexOf('/files/'); return i>=0?'local/'+id.slice(i+7):id; }
+  return id;
+}
+window.mediaURL=mediaURL;
