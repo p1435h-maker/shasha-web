@@ -401,6 +401,7 @@ function pool(now){
   if(D.ram && D.h.d>=20 && (now>t[4]||now<t[0])) add(C.lastTen,'العشر الأواخر','l');
   add(C.dhikr,'اذكر الله','d');
   if(!cfg.show.hadith) add(C.hadith,'','h');
+  (cfg.custom||[]).forEach(x=>{ if(x.on!==false && x.t && (x.k!=='hadith'&&x.k!=='ayah' || !cfg.show.hadith)) items.push({top:x.k==='dhikr'?'اذكر الله':x.k==='dua'?'دعاء':'', t:x.t, s:x.s||''}); });
   return items;
 }
 function special(now){
@@ -449,7 +450,7 @@ function phaseLayers(now){
 let hadIdx=Math.floor(Math.random()*50);
 function hadithBox(){
   if(!cfg.show.hadith) return;
-  const L=CONTENT.hadith.filter((x,i)=>!(cfg.dhikr.off||{})['h'+i] && x.t.replace(/[ً-ْ]/g,'').length<=110);
+  const L=CONTENT.hadith.filter((x,i)=>!(cfg.dhikr.off||{})['h'+i] && x.t.replace(/[ً-ْ]/g,'').length<=110).concat((cfg.custom||[]).filter(x=>x.on!==false && (x.k==='hadith'||x.k==='ayah') && x.t.replace(/[ً-ْ]/g,'').length<=110));
   if(!L.length) return; const x=L[hadIdx++%L.length]; const e=$('hadBlk');
   e.style.opacity=0; setTimeout(()=>{ e.innerHTML=esc(x.t)+'<small>'+esc(x.s)+'</small>'; e.style.opacity=1; fitEl(e, VH()*.075); }, 600);
 }

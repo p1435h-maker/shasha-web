@@ -6,6 +6,7 @@ const REMOTE=!!window.REMOTE_MODE;
 const TABS=[['times','المواقيت'],['iqama','الإقامة'],['sound','الأصوات'],['screen','الشاشة'],['bg','الخلفيات'],['dhikr','الأذكار'],['occ','المناسبات'],['night','الليل والنبضة']].concat(REMOTE?[['sys','الشاشة عن بعد']]:[['phone','الجوال'],['sys','التشغيل']]);
 let tab='times', galPal=0, galKind='p', reviewList=[];
 const CHANGELOG=[
+  ['1.4','إضافة نصوص خاصة (ذكر أو دعاء أو حديث أو آية) مع مصادرها وتعديلها وحذفها، ولصق مجموعة نصوص دفعة واحدة بصيغة «النص | المصدر» أو ملف JSON.'],
   ['1.3','التحكم الكامل من الجوال بربط QR ومزامنة في الاتجاهين، وتحديث الواجهة تلقائيًا من الإنترنت دون تثبيت جديد مع نسخة تعمل بلا إنترنت، والتدوير الداخلي للشاشة (عمودي وعرضي من داخل التطبيق)، ودائرة المتبقي بألوان الطيف، وشاشة الإقامة النابضة مع رنّة ناعمة، والتذكير الصوتي بالذكر بتسجيلك من الجوال، وتسجيل التكبيرات و«قد قامت الصلاة» من الجوال، ومواقيت الغد في الشريط بعد العشاء، وشاشة واحدة للذكر والدعاء والحديث بمدة وتكرار بالثواني، وخيار إخفاء الحديث من الشاشة الرئيسية، وخيار تكبير شريط المواقيت. إصلاح: خيار إظهار المتبقي قبل الأذان.'],
   ['1.2','الإصدار الأول: مواقيت الصلاة بطريقة أم القرى مع تحديد الموقع تلقائيًا، والصلاة القادمة والمتبقي، وعدّ الإقامة، وشاشات الأذان والصلاة، والتاريخ الهجري والميلادي بالتناوب مع اسم اليوم، ودرجة الحرارة، وشريط المواقيت، وأشكال الساعة، والأرقام العربية والهندية، ووضع القراءة من بعيد، وأذكار الصباح والمساء وبعد الصلاة، وتهاني رمضان والعيدين بخلفياتها، والتذكير بالصيام، وتمييز الجمعة، والخلفيات الإسلامية وصور الجهاز وصور الإنترنت بعد المراجعة، وألوان الكتابة التلقائية، والمؤقت التنازلي، والوضع الليلي، ونبضات الألوان، والتشغيل بملء الشاشة دون انطفاء.']
 ];
@@ -85,7 +86,8 @@ function body(){
   if(tab==='dhikr') return sec('شاشة الذكر والدعاء والحديث', sw('dhikr.on','تشغيل') + stp('dhikr.durS','مدة الظهور',5,120,5,'ث') + stp('dhikr.everyS','تظهر كل',20,1800,10,'mmss','مثال: ١٥ ثانية كل دقيقة') + `<div class="row"><button class="btn" data-cmd="dhikr">${REMOTE?'أظهرها الآن على الشاشة':'تجربة'}</button></div>`)
     + sec('التذكير الصوتي', sw('vr.on','تشغيل','يقول «اذكر الله»، «صلِّ على النبي ﷺ»… بالتناوب') + stp('vr.every','كل',1,120,1,'د') + vrList() + `<div class="row">${ACT.record?'<button class="btn p" data-vradd="rec">🎙 تسجيل جديد</button>':''}<button class="btn" data-vradd="file">إضافة ملف</button><button class="btn" data-cmd="vr">تشغيل الآن</button></div>` + sw('vr.tts','النطق الآلي احتياطًا','إن وُجد صوت عربي في الشاشة ولم توجد تسجيلات'))
     + sec('الحديث في الشاشة الرئيسية', sw('show.hadith','إظهاره') + stp('had.every','يتبدل كل',15,180,5,'ث'))
-    + sec('النصوص', `<div class="row"><div>النصوص مختارة من «حصن المسلم» مع مصادرها. أطفئ ما لا تريد ظهوره.</div></div>` + txtList());
+    + sec('نصوصي', customBody())
+    + sec('النصوص الجاهزة', `<div class="row"><div>النصوص مختارة من «حصن المسلم» مع مصادرها. أطفئ ما لا تريد ظهوره.</div></div>` + txtList());
   if(tab==='occ') return sec('التهاني', sw('occ.ramadan','رمضان','الإمساك والإفطار وخلفية رمضان والتهنئة') + sw('occ.eid','عيد الفطر وعيد الأضحى') + stp('occ.greetEvery','التهنئة كل كم ظهور لشاشة الذكر',1,6,1,''))
     + sec('التذكير بالصيام', `<div class="row"><div>يظهر من مغرب اليوم السابق حتى الفجر</div></div>` + sw('occ.fasting.arafah','يوم عرفة') + sw('occ.fasting.tasua','تاسوعاء') + sw('occ.fasting.ashura','عاشوراء') + sw('occ.fasting.d11','الحادي عشر من محرم') + sw('occ.fasting.monthu','الاثنين والخميس') + sw('occ.fasting.white','الأيام البيض') + sw('occ.fasting.shawwal','ست من شوال'));
   if(tab==='night') return sec('الوضع الليلي', sw('night.on','تشغيل','شاشة سوداء بساعة خافتة ووقت الفجر') + stp('night.after','يبدأ بعد العشاء بـ',0,300,15,'د') + stp('night.before','ينتهي قبل الفجر بـ',0,120,5,'د') + `<div class="row"><div>إضاءة الشاشة ليلًا</div><input type="range" min="0.01" max="0.5" step="0.01" value="${c.night.dim}" id="dimR" style="width:50%"></div>`)
@@ -103,6 +105,53 @@ function body(){
     + sec('أخرى', `<div class="row"><div>إعادة كل الإعدادات إلى الأصل</div><button class="btn r" id="resetBtn">إعادة</button></div><div class="row"><div>إغلاق التطبيق</div><button class="btn r" id="exitBtn">إغلاق</button></div>`);
   }
   return '';
+}
+const KT=[['dhikr','ذكر'],['dua','دعاء'],['hadith','حديث'],['ayah','آية']];
+let editIdx=-1, addKind='dhikr', bulkKind='dhikr';
+function customBody(){
+  const L=cfg.custom||[], ed=editIdx>=0?L[editIdx]:null;
+  const kchips=(name,cur)=>`<div class="chips" style="margin:6px 0">${KT.map(([k,t])=>`<button data-${name}="${k}" class="${cur===k?'on':''}">${t}</button>`).join('')}</div>`;
+  let h=`<div class="row"><div>${ed?'تعديل النص':'إضافة نص'}<span class="d">يظهر في شاشة الذكر، والحديث والآية القصيرة تظهر أيضًا في مربع الحديث إن كان مفعّلًا</span></div></div>
+   <textarea id="cuT" rows="3" style="width:100%;font-family:var(--hf);font-size:18px;background:#0b1512;color:#fff;border:1px solid #2b6b5c;border-radius:8px;padding:8px" placeholder="اكتب الذكر أو الدعاء أو الحديث">${esc(ed?ed.t:'')}</textarea>
+   <input type="text" id="cuS" style="width:100%;margin-top:6px;font-family:var(--tf);font-size:16px;background:#0b1512;color:#fff;border:1px solid #2b6b5c;border-radius:8px;padding:8px" placeholder="المصدر، مثل: رواه مسلم" value="${esc(ed?ed.s||'':'')}">
+   ${kchips('ck', ed?ed.k||'dhikr':addKind)}
+   <div class="row"><button class="btn p" id="cuAdd">${ed?'حفظ التعديل':'إضافة'}</button>${ed?'<button class="btn" id="cuCancel">إلغاء</button>':''}</div>`;
+  h+= L.length ? L.map((x,i)=>`<div class="txtItem"><p>${esc(x.t)}<small>${esc((KT.find(k=>k[0]===(x.k||'dhikr'))||KT[0])[1])}${x.s?' — '+esc(x.s):''}</small></p><div style="display:flex;flex-direction:column;gap:6px;align-items:center"><label class="sw"><input type="checkbox" data-cuon="${i}" ${x.on!==false?'checked':''}><span></span></label><div><button class="btn" data-cued="${i}">✎</button> <button class="btn r" data-cudel="${i}">حذف</button></div></div></div>`).join('') : `<div class="row"><div><span class="d">لم تُضف نصوصًا بعد</span></div></div>`;
+  h+=`<h3 style="margin-top:14px;font-size:16px">لصق مجموعة دفعة واحدة</h3>
+   <div class="row"><div><span class="d">كل نص في سطر، وبعده علامة | ثم المصدر. مثال:<br>سبحان الله وبحمده | متفق عليه<br>ويقبل أيضًا ملف JSON</span></div></div>
+   <textarea id="cuBulk" rows="5" style="width:100%;font-family:var(--hf);font-size:17px;background:#0b1512;color:#fff;border:1px solid #2b6b5c;border-radius:8px;padding:8px;direction:rtl"></textarea>
+   ${kchips('bk', bulkKind)}
+   <div class="row"><button class="btn p" id="cuBulkAdd">إضافة الكل</button>${L.length?'<button class="btn r" id="cuClear">حذف كل نصوصي</button>':''}</div>`;
+  return h;
+}
+function parseBulk(txt, kind){
+  const out=[], push=(t,s)=>{ t=String(t||'').replace(/\s+/g,' ').trim(); s=String(s||'').replace(/\s+/g,' ').trim(); if(t.length>=3) out.push({t:t.slice(0,700), s:s.slice(0,150), k:kind, on:true}); };
+  const raw=txt.trim(); if(!raw) return out;
+  if(raw[0]==='['||raw[0]==='{'){
+    try{ const j=JSON.parse(raw);
+      const walk=v=>{ if(typeof v==='string') push(v,''); else if(Array.isArray(v)) v.forEach(walk); else if(v&&typeof v==='object'){
+        const t=v.t||v.text||v.zekr||v.content||v.dhikr||v.arabic, s=v.s||v.source||v.reference||v.ref||'';
+        if(typeof t==='string') push(t,s); else if(Array.isArray(v.text)) v.text.forEach(x=>push(x,'')); else Object.values(v).forEach(walk); } };
+      walk(j); return out;
+    }catch(e){ if(!raw.includes('\n')){ push(raw,''); return out; } }
+  }
+  raw.split(/\r?\n/).forEach(line=>{ line=line.trim(); if(!line) return; if(line[0]==='['||line[0]==='{'){ try{ parseBulk(line, kind).forEach(x=>out.push(x)); return; }catch(e){} } const i=line.lastIndexOf('|'); if(i>0) push(line.slice(0,i), line.slice(i+1)); else push(line,''); });
+  return out;
+}
+function wireCustom(){
+  const L=()=>{ cfg.custom=cfg.custom||[]; return cfg.custom; };
+  S.querySelectorAll('[data-ck]').forEach(e=>e.onclick=()=>{ const t=$('cuT').value, s=$('cuS').value; if(editIdx>=0) L()[editIdx].k=e.dataset.ck; else addKind=e.dataset.ck; redrawSettings(); $('cuT').value=t; $('cuS').value=s; });
+  S.querySelectorAll('[data-bk]').forEach(e=>e.onclick=()=>{ const b=$('cuBulk').value; bulkKind=e.dataset.bk; redrawSettings(); $('cuBulk').value=b; });
+  const add=$('cuAdd'); if(add) add.onclick=()=>{ const t=$('cuT').value.trim(), s=$('cuS').value.trim(); if(t.length<3){ toast('اكتب النص أولًا'); return; }
+    if(editIdx>=0){ Object.assign(L()[editIdx], {t, s}); editIdx=-1; toast('حُفظ التعديل'); } else { L().push({t, s, k:addKind, on:true}); toast('أُضيف النص'); }
+    changed(); redrawSettings(); };
+  const cc=$('cuCancel'); if(cc) cc.onclick=()=>{ editIdx=-1; redrawSettings(); };
+  S.querySelectorAll('[data-cued]').forEach(e=>e.onclick=()=>{ editIdx=+e.dataset.cued; redrawSettings(); const t=$('cuT'); if(t){ t.scrollIntoView({block:'center'}); t.focus(); } });
+  S.querySelectorAll('[data-cudel]').forEach(e=>e.onclick=()=>{ if(confirm('حذف هذا النص؟')){ L().splice(+e.dataset.cudel,1); editIdx=-1; changed(); redrawSettings(); } });
+  S.querySelectorAll('[data-cuon]').forEach(e=>e.onchange=()=>{ const x=L()[+e.dataset.cuon]; if(x){ x.on=e.checked; changed(); } });
+  const ba=$('cuBulkAdd'); if(ba) ba.onclick=()=>{ const items=parseBulk($('cuBulk').value, bulkKind); if(!items.length){ toast('لم أجد نصوصًا — ضع كل نص في سطر'); return; }
+    const have=new Set(L().map(x=>x.t)); const fresh=items.filter(x=>!have.has(x.t)); cfg.custom=L().concat(fresh); changed(); redrawSettings(); toast('أُضيف '+dg(fresh.length)+' نصًا'+(items.length>fresh.length?' (تُرك '+dg(items.length-fresh.length)+' مكرر)':'')); };
+  const cl=$('cuClear'); if(cl) cl.onclick=()=>{ if(confirm('حذف كل نصوصك المضافة؟')){ cfg.custom=[]; editIdx=-1; changed(); redrawSettings(); } };
 }
 function vrList(){
   const L=cfg.vr.clips||[];
@@ -201,6 +250,7 @@ function wire(){
   const ap=$('addPhoto'); if(ap) ap.onclick=()=>ACT.pickImage(id=>{ if(id){ cfg.bg.photos.push({id, fav:true}); changed(); redrawSettings(); toast('أُضيفت الصورة'); } });
   S.querySelectorAll('[data-web]').forEach(e=>e.onclick=()=>webSearch(e.dataset.web));
   const qb=$('qrBox'); if(qb && window.qrcode && window.remoteLink){ try{ const q=qrcode(0,'M'); q.addData(remoteLink()); q.make(); qb.innerHTML=q.createSvgTag({cellSize:6, margin:2, scalable:true}); }catch(e){ qb.textContent='تعذّر إنشاء الرمز'; } }
+  wireCustom();
   drawReview();
 }
 let pickCb=null;
