@@ -119,7 +119,7 @@ function setColors(b, id){
   } else {
     r.setProperty('--tx','#ffffff'); r.setProperty('--mut','rgba(255,255,255,.8)'); r.setProperty('--sh','0 0 .05em rgba(0,0,0,.55)');
     const base=b.photo?'#333333':b.base;
-    const p=id.split(':'); const ln=(p[0]==='p'||p[0]==='q')?BG.PAL[+p[2]].ln:'#FAC775';
+    const p=id.split(':'); const ln=(p[0]==='p'||p[0]==='q')?BG.PAL[+p[2]].ln:'#E9CF8A';
     const cands=[ln,'#FAC775','#9FE1CB','#FFFFFF'];
     let best=cands.find(c=>contrast(c,base)>=6) || cands.sort((x,y)=>contrast(y,base)-contrast(x,base))[0];
     if(contrast(ln,base)>=6 && ln!=='#F4C0D1' && ln!=='#E1F5EE' && ln!=='#EAF3DE' && ln!=='#B5D4F4' && ln!=='#CECBF6') best=ln; else if(contrast('#FAC775',base)>=4.5) best='#FAC775';
@@ -292,6 +292,7 @@ function render(){
   phaseLayers(now);
   sounds(now);
   timerTick(now);
+  window.tplRender&&tplRender();
   if(needFit) fitAll();
 }
 function minuteTasks(now){
@@ -695,6 +696,8 @@ function applyAll(){
   dayCache={};
   try{ A&&A.setOrientation(cfg.orient); }catch(e){}
   layout(); applyBg(true); minuteTasks(Date.now());
+  const r=document.documentElement.style; r.setProperty('--pnf', "'"+(cfg.fonts.name||'Cairo')+"','Cairo',sans-serif"); r.setProperty('--mqf', "'"+(cfg.fonts.marquee||'Reem Kufi')+"','Cairo',sans-serif"); r.setProperty('--dtf', "'"+(cfg.fonts.date||'Cairo')+"','Cairo',sans-serif");
+  window.tplApply&&tplApply();
   $('date').textContent=dateText(Date.now());
   $('clock').innerHTML=''; $('clock')._k=''; $('rem').innerHTML='';
   if(cfg.show.hadith) hadithBox();

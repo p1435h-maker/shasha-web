@@ -38,12 +38,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#04342C;color:var(--
 #temp svg{width:1.1em;height:1.1em}
 .blk{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden;text-align:center;line-height:1.08}
 .blk.hide{display:none}
-#date{font-family:var(--tf);font-weight:700;color:var(--mut);transition:opacity .45s;white-space:nowrap}
+#date{font-family:var(--dtf,var(--tf));font-weight:700;color:var(--mut);transition:opacity .45s;white-space:nowrap}
 #mid{display:flex;flex-direction:column;min-height:0;align-items:stretch}
 #colB{display:flex;flex-direction:column;min-height:0;align-items:stretch}
 #mid>.blk,#colB>.blk{min-width:0}
 .lbl{font-family:var(--tf);font-weight:700;color:var(--mut);font-size:.17em;line-height:1.25}
-#pname{font-family:var(--tf);font-weight:800;font-size:.6em;line-height:1.05;white-space:nowrap}
+#pname{font-family:var(--pnf,var(--tf));font-weight:800;font-size:.6em;line-height:1.05;white-space:nowrap}
 #ptime{font-family:var(--nf);font-weight:700;font-size:.56em;line-height:1.1;white-space:nowrap}
 #rem{font-family:var(--nf);font-weight:700;color:var(--acc);font-size:.8em;line-height:1;white-space:nowrap;direction:ltr}
 #clock{white-space:nowrap}
@@ -64,7 +64,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#04342C;color:var(--
 #banner{font-family:var(--tf);font-weight:800;color:var(--acc);white-space:nowrap}
 #marquee{position:fixed;left:0;right:0;overflow:hidden;white-space:nowrap;background:rgba(0,0,0,.3);border-top:1px solid color-mix(in srgb,var(--acc) 45%,transparent);display:flex;align-items:center}
 .light #marquee{background:rgba(255,255,255,.35)}
-#mqIn{display:inline-block;font-family:var(--nf);font-weight:700;padding-inline-start:100%;animation:mq linear infinite;will-change:transform}
+#mqIn{display:inline-block;font-family:var(--mqf,var(--nf));font-weight:700;padding-inline-start:100%;animation:mq linear infinite;will-change:transform}
 #mqIn span{margin:0 1.4em}
 #mqIn span.nx{color:var(--acc)}
 #mqIn span.rm{color:var(--acc);font-family:var(--tf)}
@@ -183,6 +183,7 @@ body.fullon #main,body.fullon #marquee{visibility:hidden}
 #toast{position:fixed;z-index:80;left:50%;top:calc(6*var(--vh));transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:12px;font-family:var(--tf);font-size:18px;display:none;max-width:calc(90*var(--vw));text-align:center;text-shadow:none}
 #cityRes div{padding:10px;border-bottom:1px solid #1a302a;font-size:17px}
 </style>
+<link rel="stylesheet" href="miqat-tpl.css">
 </head>
 <body>
 <div id="root">
@@ -231,6 +232,8 @@ body.fullon #main,body.fullon #marquee{visibility:hidden}
 <script src="calc.js"></script>
 <script src="bgs.js"></script>
 <script src="app.js"></script>
+<script src="miqat-tpl.js"></script>
+<script src="tpl.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

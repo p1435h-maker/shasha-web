@@ -1,7 +1,7 @@
 // شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
 // AboEliasEduApps-AEEA
 'use strict';
-const WEB_VER = '4';
+const WEB_VER = '5';
 const A = window.Android || null;
 const $ = id => document.getElementById(id);
 const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
@@ -15,6 +15,8 @@ const CLIENT = Math.random().toString(36).slice(2,10);
 const DEF = {
   loc: {name:'جدة', cc:'SA', lat:21.4858, lng:39.1925, method:'uq', asr:'1', adj:[0,0,0,0,0,0], auto:true, how:''},
   hAdj: 0, imsak: 10,
+  tpl: 'rawdah', rw: {home:'بيتنا العامر', ann:'', nameFont:'', numFont:'', labelFont:'', verse:true, en:false},
+  fonts: {name:'Cairo', marquee:'Reem Kufi', date:'Cairo'},
   mode: 'far', orient: 'auto', rot: 0,
   clock: {style:'flap', font:'Reem Kufi', sec:false, digits:'hindi', h24:false, ampm:false},
   show: {date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, ringMode:'prev', ringBefore:60, mqSize:100},
