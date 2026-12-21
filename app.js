@@ -162,13 +162,32 @@ function flapSet(el, str, small){
 // ---------------- الساعة ----------------
 function clockStr(now, sec){ const d=new Date(now); let h=d.getHours(); if(!cfg.clock.h24) h=h%12||12; return dg(h+':'+p2(d.getMinutes())+(sec?':'+p2(d.getSeconds()):'')); }
 // خط كل عنصر: اختيار المستخدم، وإلا خط القالب، وإلا الخط الأصلي
-const DEF_FONT={clock:'Reem Kufi', rem:'Reem Kufi', next:'Cairo', date:'Cairo', strip:'Reem Kufi'};
+// كل جزء: عنصره في الشاشة، ونوع خطه الافتراضي (رقم/اسم/عنوان)، وخطه الأصلي
+const PARTS={home:['home','name','Cairo'], date:['date','label','Cairo'], temp:['temp','label','Cairo'], clock:['clock','num','Reem Kufi'], nextLbl:['nextLbl','label','Cairo'], nextName:['pname','name','Cairo'], nextTime:['ptime','num','Reem Kufi'], remLbl:['remLbl','label','Cairo'], remNum:['rem','num','Reem Kufi'], banner:['banner','label','Cairo'], strip:['mqIn','label','Reem Kufi']};
+const OLDK={next:'nextName', rem:'remNum'};
 function elFont(k){
-  const own = k==='clock'?cfg.clock.font : k==='rem'?(cfg.fonts.rem||cfg.clock.font) : k==='next'?cfg.fonts.name : k==='date'?cfg.fonts.date : cfg.fonts.marquee;
-  if(own) return own;
-  const L=window.lookNow?lookNow():null, t=L&&L.theme;
-  if(t) return k==='clock'||k==='rem'?t.f.num : k==='next'?t.f.name : t.f.label;
-  return DEF_FONT[k];
+  k=OLDK[k]||k; const st=cfg.st&&cfg.st[k];
+  if(st&&st.font) return st.font;
+  if(k==='remNum'&&cfg.st.clock.font) return cfg.st.clock.font;
+  if(k==='nextTime'&&cfg.st.clock.font) return cfg.st.clock.font;
+  const L=window.lookNow?lookNow():null, t=L&&L.theme, P=PARTS[k];
+  if(t&&P) return t.f[P[1]];
+  return P?P[2]:'Cairo';
+}
+const COLV={acc:'var(--acc)', tx:'var(--tx)', mut:'var(--mut)'};
+const elColor=k=>{ const c=cfg.st&&cfg.st[k]&&cfg.st[k].color; return c?(COLV[c]||c):''; };
+const elSz=k=>Math.max(.5,Math.min(2,((cfg.st&&cfg.st[k]&&cfg.st[k].sz)||100)/100));
+// تطبيق خط ولون وحجم كل جزء
+const BASE_EM={nextLbl:.17, nextName:.6, nextTime:.56, remLbl:.17, remNum:.8};
+function applyParts(){
+  for(const k in PARTS){ const e=$(PARTS[k][0]); if(!e) continue;
+    e.style.fontFamily = k==='clock'?'' : "'"+elFont(k)+"','Cairo',sans-serif";
+    e.style.color = elColor(k);
+    if(BASE_EM[k]) e.style.fontSize=(BASE_EM[k]*elSz(k)).toFixed(3)+'em';
+  }
+  const rc=elColor('remNum'), rl=elColor('remLbl');
+  ['ringTxt','gTxt','gH','gM'].forEach(i=>{ const e=$(i); if(e) e.style.fill=rc||''; });
+  ['ringLbl','gLbl','gHl','gMl'].forEach(i=>{ const e=$(i); if(e){ e.style.fill=rl||''; e.setAttribute('font-family', elFont('remLbl')); } });
 }
 function numFont(k){ if(cfg.clock.style==='digital') return cfg.clock.digits==='hindi'?"'Changa'":"'Orbitron'"; return "'"+elFont(k||'clock')+"','Cairo'"; }
 function renderClockInto(el, now, opts){
@@ -215,12 +234,20 @@ function setGlass(now, label, str){
   else if(ph.next){ end=ph.next.t; const prev=ph.ev.filter(e=>e.t<=now && (e.k!==1||cfg.show.sunrise)).pop(); start = cfg.show.ringMode==='before' ? end-cfg.show.ringBefore*60000 : (prev?prev.t:end-6*3600000); }
   else return;
   const p=Math.max(0,Math.min(1,(now-start)/Math.max(1,end-start)));
-  const up=$('gUp'), dn=$('gDn'); if(!up) return;
-  up.setAttribute('y', (22+56*p).toFixed(1)); up.setAttribute('height', (56*(1-p)).toFixed(1));
-  dn.setAttribute('y', (178-56*p).toFixed(1)); dn.setAttribute('height', (56*p).toFixed(1));
-  const c=specColor(p); up.setAttribute('fill',c); dn.setAttribute('fill',c); $('gStream').style.opacity=p<1?1:0; $('gStream').setAttribute('stroke',c);
+  const up=$('gUp'), pile=$('gPile'); if(!up) return;
+  // الرمل العلوي ينخفض، والكومة السفلية ترتفع
+  const topY=38+70*p; up.setAttribute('y', topY.toFixed(1)); up.setAttribute('height', Math.max(0,108-topY).toFixed(1));
+  const hgt=6+62*p, yb=186;
+  pile.setAttribute('d', `M112 ${yb} L112 ${yb-hgt*.45} Q150 ${yb-hgt*1.25} 188 ${yb-hgt*.45} L188 ${yb} Z`);
+  $('gStream').style.opacity = p<.995 ? 1 : 0;
+  const ms=Math.max(0,end-now), H=Math.floor(ms/3600000), M=Math.floor(ms%3600000/60000), S=Math.floor(ms%60000/1000);
+  const nf=numFont('rem').replace(/'/g,'');
+  const hv=dg(H), mv=dg(p2(H||M>=10?M:M)), sv=dg(p2(S));
+  const set=(id,v)=>{ const e=$(id); if(e && e.textContent!==v){ e.textContent=v; e.setAttribute('font-family', nf); } };
+  set('gH', H?hv:''); set('gM', H? mv : dg(M)); set('gS', (!H && cfg.iqSec!==false && ph.phase==='iqwait') || (!H && M<10) ? ':'+sv : '');
+  $('gHl').textContent = H?'ساعة':'';
+  $('gMl').textContent='دقيقة';
   if($('gLbl').textContent!==label) $('gLbl').textContent=label;
-  const t=$('gTxt'); if(t.textContent!==str){ t.textContent=str; t.setAttribute('font-family', numFont('rem').replace(/'/g,'')); }
 }
 function remStr(ms, withSec){
   if(withSec){ const s=Math.max(0,Math.ceil(ms/1000)); const m=Math.floor(s/60); return dg(m+':'+p2(s%60)); }
@@ -251,9 +278,9 @@ function layout(){
   const E=cfg.el, sc=k=>Math.max(.6,Math.min(1.5,((E[k]&&E[k].scale)||100)/100));
   const mqH=cfg.show.marquee ? Math.round(H*(land?.105:.072)*Math.max(.6,Math.min(2.2,((E.strip&&E.strip.scale)||cfg.show.mqSize||100)/100))) : 0;
   const s=$('sig'); s.style.height=sigH+'px'; s.style.fontSize=Math.round(sigH*.62)+'px';
-  const mq=$('marquee'); mq.style.display=cfg.show.marquee?'flex':'none'; mq.style.bottom=(sigH-Math.round(((E.strip&&E.strip.dy)||0)*H/800))+'px'; mq.style.height=mqH+'px'; $('mqIn').style.fontSize=Math.round(mqH*.68)+'px';
+  const mq=$('marquee'); mq.style.display=cfg.show.marquee?'flex':'none'; mq.style.bottom=(sigH-Math.round(((E.strip&&E.strip.dy)||0)*H/800))+'px'; mq.style.height=mqH+'px'; $('mqIn').style.fontSize=Math.round(mqH*.68*Math.min(1.3,elSz('strip')))+'px';
   const main=$('main'); main.style.height=(H-sigH-mqH)+'px';
-  const tb=$('topbar'); const tbH=Math.round(H*(land?.085:.06)); tb.style.height=tbH+'px'; tb.style.marginTop=Math.round(H*.012)+'px'; $('temp').style.fontSize=Math.round(tbH*.62)+'px';
+  const tb=$('topbar'); const tbH=Math.round(H*(land?.085:.06)); tb.style.height=tbH+'px'; tb.style.marginTop=Math.round(H*.012)+'px'; $('temp').style.fontSize=Math.round(tbH*.62*elSz('temp'))+'px'; const hn=$('home'); hn.style.fontSize=Math.round(tbH*.66*elSz('home'))+'px'; hn.textContent=cfg.show.home!==false?((cfg.rw&&cfg.rw.home)||''):'';
   $('timerBar').style.bottom=(sigH+mqH+Math.round(H*.015))+'px'; $('timerBar').style.fontSize=Math.round(H*(land?.075:.05))+'px';
   const mid=$('mid'), colB=$('colB');
   const rs=cfg.show.remStyle||'text';
@@ -262,6 +289,7 @@ function layout(){
   const AL={r:'flex-start', c:'center', l:'flex-end'};
   [['date','date'],['clock','clock'],['next','nextBlk'],['rem','remBlk']].forEach(([k,id])=>{ const e=$(id), c=E[k]||{}; e.style.alignItems=AL[c.al||'c']; e.style.textAlign={r:'right',c:'center',l:'left'}[c.al||'c']; e.style.transform=c.dy?'translateY('+Math.round(c.dy*H/800)+'px)':''; });
   const rr=document.documentElement.style; rr.setProperty('--pnf', "'"+elFont('next')+"','Cairo',sans-serif"); rr.setProperty('--mqf', "'"+elFont('strip')+"','Cairo',sans-serif"); rr.setProperty('--dtf', "'"+elFont('date')+"','Cairo',sans-serif"); rr.setProperty('--nf', "'"+elFont('clock')+"','Cairo',sans-serif"); rr.setProperty('--rmf', numFont('rem'));
+  applyParts(); $('clock').style.color=elColor('clock');
   mid.style.flexDirection = land?'row':'column';
   const showRem = remVisible;
   $('remBlk').classList.toggle('hide', !showRem);
@@ -274,6 +302,7 @@ function layout(){
     : (far ? {date:.7, mid:8.6, clock:3.1, colB:5.5, next:2.8, rem:2.7, ram:1.4, had:2.4, banner:.75}
            : {date:.7, mid:6.8, clock:2.4, colB:4.4, next:2.3, rem:2.1, ram:1.3, had:3.2, banner:.7});
   if(!showRem){ W8.next+=W8.rem*.45; if(!land) { W8.colB-=W8.rem*.55; W8.mid-=W8.rem*.55; } }
+  if(rs==='glass' && showRem){ W8.rem*=1.4; W8.colB+=W8.rem*.25; }
   W8.date*=sc('date'); W8.clock*=sc('clock'); W8.next*=sc('next'); W8.rem*=sc('rem');
   if(E.clock.on===false){ if(land) W8.colB+=W8.clock; else { W8.colB+=W8.clock*.6; W8.mid-=W8.clock*.4; } W8.clock=0; }
   if(E.next.on===false){ W8.rem+=W8.next*.6; W8.next=0; }

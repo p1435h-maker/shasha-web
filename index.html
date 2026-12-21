@@ -34,6 +34,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#04342C;color:var(--
 #main{position:fixed;left:0;right:0;top:0;display:flex;flex-direction:column;padding:0 calc(3.5*var(--vw));text-shadow:var(--sh)}
 #topbar{display:flex;direction:ltr;justify-content:space-between;align-items:center;flex:0 0 auto}
 #dot{width:4.2vmin;height:4.2vmin;min-width:22px;min-height:22px;border-radius:50%;background:#E24B4A;border:.5vmin solid rgba(255,255,255,.55);box-shadow:0 0 0 3vmin transparent}
+#home{flex:1;text-align:center;font-family:var(--pnf,var(--tf));font-weight:700;color:var(--acc);white-space:nowrap;overflow:hidden;padding:0 .6em;direction:rtl}
 #temp{display:flex;align-items:center;gap:.25em;font-family:var(--tf);font-weight:700;color:var(--mut);direction:rtl}
 #temp svg{width:1.1em;height:1.1em}
 .blk{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden;text-align:center;line-height:1.08}
@@ -186,6 +187,23 @@ body.fullon #main,body.fullon #marquee{visibility:hidden}
 #toast{position:fixed;z-index:80;left:50%;top:calc(6*var(--vh));transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:12px;font-family:var(--tf);font-size:18px;display:none;max-width:calc(90*var(--vw));text-align:center;text-shadow:none}
 #cityRes div{padding:10px;border-bottom:1px solid #1a302a;font-size:17px}
 .fpick{display:flex;align-items:center;gap:8px}
+details.sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:'◂';color:#FAC775;font-size:16px}
+details.sec[open]>summary::after{content:'▾'}
+details.sec:not([open])>summary h3{margin-bottom:0}
+.elc{border:1px solid #1e3d35;border-radius:10px;margin:8px 0;overflow:hidden;--sacc:#FAC775}
+.elc.open{border-color:#2b6b5c}
+.elh{width:100%;display:flex;align-items:center;gap:10px;background:#0d1a17;border:none;color:#e6f1ec;padding:10px 12px;font:700 16px Cairo,sans-serif;text-align:right;cursor:pointer}
+.elh>span:first-child{flex:0 0 auto}
+.els{flex:1;text-align:center;font-size:20px;color:#FAC775;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ela{color:#FAC775}
+.elb{padding:4px 12px 10px}
+.sub{font-weight:700;color:#FAC775;font-size:15px;margin:12px 0 2px;border-top:1px dashed #1e3d35;padding-top:8px}
+.cols{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:70%}
+.cols button{min-width:30px;height:30px;border-radius:15px;border:2px solid #2b6b5c;background:#0d1a17;color:#cfe;font:600 13px Cairo,sans-serif;padding:0 8px}
+.cols button.on{border-color:#FAC775;box-shadow:0 0 0 2px #FAC775}
+
 .fpv{min-width:92px;text-align:center;font-size:22px;background:#0b1512;border:1px solid #2b6b5c;border-radius:8px;padding:2px 8px;color:#FAC775;white-space:nowrap}
 .dim{opacity:.38;pointer-events:none}
 .tone{border-bottom:1px solid #1a302a;padding:4px 0}
@@ -207,13 +225,35 @@ table.pp button.on{background:#1D9E75;border-color:#1D9E75;color:#fff}
 <canvas id="pulses"></canvas>
 
 <div id="main">
-  <div id="topbar"><div id="dot" role="button" aria-label="مؤقت"></div><div id="temp"></div></div>
+  <div id="topbar"><div id="dot" role="button" aria-label="مؤقت"></div><div id="home"></div><div id="temp"></div></div>
   <div id="date" class="blk"></div>
   <div id="mid" class="blk">
     <div id="clock" class="blk"></div>
     <div id="colB" class="blk">
       <div id="nextBlk" class="blk"><div class="lbl" id="nextLbl">الصلاة القادمة</div><div id="pname"></div><div id="ptime"></div></div>
-      <div id="remBlk" class="blk"><div class="lbl" id="remLbl">المتبقي</div><div id="rem"></div><svg id="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="rgba(0,0,0,.18)" stroke="rgba(255,255,255,.14)" stroke-width="14"/><circle id="ringArc" cx="100" cy="100" r="86" fill="none" stroke="#7F77DD" stroke-width="14" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="0"/><text id="ringLbl" x="100" y="78" text-anchor="middle" font-size="19" font-weight="800" fill="var(--mut)" font-family="Cairo"></text><text id="ringTxt" x="100" y="136" text-anchor="middle" font-size="58" font-weight="700" fill="var(--tx)"></text></svg><svg id="glass" viewBox="0 0 360 200"><defs><clipPath id="gcU"><path d="M22 20H98L60 98Z"/></clipPath><clipPath id="gcD"><path d="M60 102L98 180H22Z"/></clipPath></defs><path d="M14 12H106M14 188H106" stroke="var(--acc)" stroke-width="6" stroke-linecap="round"/><path d="M20 18H100L62 100L100 182H20L58 100Z" fill="rgba(0,0,0,.18)" stroke="var(--mut)" stroke-width="3" stroke-linejoin="round"/><rect id="gUp" x="20" y="22" width="80" height="56" clip-path="url(#gcU)" fill="#7F77DD"/><rect id="gDn" x="20" y="178" width="80" height="0" clip-path="url(#gcD)" fill="#7F77DD"/><line id="gStream" x1="60" y1="96" x2="60" y2="178" stroke="#7F77DD" stroke-width="2" stroke-dasharray="3 4"/><text id="gLbl" x="240" y="62" text-anchor="middle" font-size="26" font-weight="700" fill="var(--mut)" font-family="Cairo"></text><text id="gTxt" x="240" y="142" text-anchor="middle" font-size="72" font-weight="700" fill="var(--tx)" direction="ltr"></text></svg></div>
+      <div id="remBlk" class="blk"><div class="lbl" id="remLbl">المتبقي</div><div id="rem"></div><svg id="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="rgba(0,0,0,.18)" stroke="rgba(255,255,255,.14)" stroke-width="14"/><circle id="ringArc" cx="100" cy="100" r="86" fill="none" stroke="#7F77DD" stroke-width="14" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="0"/><text id="ringLbl" x="100" y="78" text-anchor="middle" font-size="19" font-weight="800" fill="var(--mut)" font-family="Cairo"></text><text id="ringTxt" x="100" y="136" text-anchor="middle" font-size="58" font-weight="700" fill="var(--tx)"></text></svg><svg id="glass" viewBox="0 0 300 230"><defs>
+<linearGradient id="gWood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F3D98C"/><stop offset=".5" stop-color="#C9963B"/><stop offset="1" stop-color="#8A5F1E"/></linearGradient>
+<linearGradient id="gSand" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F6DE9A"/><stop offset="1" stop-color="#D49A3A"/></linearGradient>
+<linearGradient id="gGl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient>
+<clipPath id="gcU"><path d="M112 36 C112 78 140 96 146 108 L154 108 C160 96 188 78 188 36 Z"/></clipPath>
+<clipPath id="gcD"><path d="M146 112 C140 124 112 142 112 186 L188 186 C188 142 160 124 154 112 Z"/></clipPath></defs>
+<text id="gLbl" x="150" y="16" text-anchor="middle" font-size="17" font-weight="700" fill="var(--mut)" font-family="Cairo"></text>
+<g>
+<rect x="104" y="196" width="92" height="12" rx="5" fill="url(#gWood)"/><rect x="104" y="20" width="92" height="12" rx="5" fill="url(#gWood)"/>
+<rect x="107" y="30" width="5" height="168" rx="2" fill="url(#gWood)" opacity=".9"/><rect x="188" y="30" width="5" height="168" rx="2" fill="url(#gWood)" opacity=".9"/>
+<path d="M114 34 C114 78 142 96 147 110 C142 124 114 142 114 194 L186 194 C186 142 158 124 153 110 C158 96 186 78 186 34 Z" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+<rect id="gUp" x="110" y="38" width="80" height="70" clip-path="url(#gcU)" fill="url(#gSand)"/>
+<path id="gPile" d="M112 186 L112 183 Q150 178 188 183 L188 186 Z" clip-path="url(#gcD)" fill="url(#gSand)"/>
+<line id="gStream" x1="150" y1="108" x2="150" y2="186" stroke="#E9C46A" stroke-width="2.2" stroke-dasharray="4 5"><animate attributeName="stroke-dashoffset" from="18" to="0" dur=".6s" repeatCount="indefinite"/></line>
+<path d="M114 34 C114 78 142 96 147 110 C142 124 114 142 114 194 L186 194 C186 142 158 124 153 110 C158 96 186 78 186 34 Z" fill="url(#gGl)"/>
+<path d="M121 44 C122 70 134 86 141 96" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+<text id="gH" x="52" y="140" text-anchor="middle" font-size="100" font-weight="700" fill="var(--acc)" direction="ltr"></text>
+<text id="gHl" x="52" y="176" text-anchor="middle" font-size="18" font-weight="700" fill="var(--mut)" font-family="Cairo"></text>
+<text id="gM" x="248" y="140" text-anchor="middle" font-size="100" font-weight="700" fill="var(--acc)" direction="ltr"></text>
+<text id="gS" x="248" y="72" text-anchor="middle" font-size="26" font-weight="700" fill="var(--mut)" direction="ltr"></text>
+<text id="gMl" x="248" y="176" text-anchor="middle" font-size="18" font-weight="700" fill="var(--mut)" font-family="Cairo"></text>
+</svg></div>
     </div>
   </div>
   <div id="ramBlk" class="blk hide"><div><span class="lbl">الإمساك</span><b id="imsak"></b></div><div><span class="lbl">الإفطار</span><b id="iftar"></b></div></div>

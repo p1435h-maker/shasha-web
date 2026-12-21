@@ -126,12 +126,12 @@ function gdata(now){
 function sampleData(){ const H=s=>dg(s); return {wd:'الجمعة', hij:H('٩')+' رجب', greg:'', home:(cfg.rw&&cfg.rw.home)||'بيتنا العامر', city:cfg.loc.name||'', hm:H('2:04'), sec:'', ap:'م', remL:'المتبقي على أذان', remV:H('1:19'), who:'لصلاة العصر', p:60,
   prayers:[['الفجر','5:33',''],['الجمعة','12:20',''],['العصر','3:24','next'],['المغرب','5:45',''],['العشاء','7:15','']].map(([n,t,c])=>({name:n,time:H(t),iq:'+'+H(20)+'د',cls:c,badge:c?'القادمة':''})), sun:[{k:'الشروق',v:H('6:34')},{k:'الضحى',v:H('6:49')}], ann:'', strip:'الفجر '+H('5:33')+'   الظهر '+H('12:20')+'   العصر '+H('3:24')}; }
 function fonts(el){
-  const f=cfg.fonts||{}, s=el.style;
-  f.name?s.setProperty('--mq-display',`'${f.name}'`):s.removeProperty('--mq-display');
-  cfg.clock.font?s.setProperty('--mq-clock',`'${cfg.clock.font}'`):s.removeProperty('--mq-clock');
-  f.date?s.setProperty('--mq-sans',`'${f.date}'`):s.removeProperty('--mq-sans');
+  const S=cfg.st||{}, s=el.style, n=S.nextName&&S.nextName.font, c=S.clock&&S.clock.font, d=S.date&&S.date.font;
+  n?s.setProperty('--mq-display',`'${n}'`):s.removeProperty('--mq-display');
+  c?s.setProperty('--mq-clock',`'${c}'`):s.removeProperty('--mq-clock');
+  d?s.setProperty('--mq-sans',`'${d}'`):s.removeProperty('--mq-sans');
 }
-function themeFonts(t){ const f=cfg.fonts||{}; return Object.assign({}, t, {f:{num:cfg.clock.font||t.f.num, name:f.name||t.f.name, label:f.date||t.f.label}}); }
+function themeFonts(t){ const S=cfg.st||{}, g=k=>S[k]&&S[k].font; return Object.assign({}, t, {f:{num:g('clock')||t.f.num, name:g('nextName')||t.f.name, label:g('date')||t.f.label}}); }
 window.tplRender=(force)=>{
   if(!tplActive() || !ph) return;
   const now=Date.now(), D=dayOf(now,0), W=VW(), H=VH(), land=W>H;

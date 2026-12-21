@@ -84,7 +84,9 @@ function pvSize(){
   const bar=$('pvBar'), box=$('pvBox'), f=$('pvF'); if(!bar||!f) return;
   const w=(lastPing&&lastPing.w)||800, h=(lastPing&&lastPing.h)||1280, land=w>h;
   const H=land?Math.round(innerWidth*.36):Math.min(260,Math.round(innerHeight*.3)); document.body.style.setProperty('--pvH', (H+12)+'px');
-  const bh=H, bw=Math.round(bh*w/h); box.style.width=bw+'px'; box.style.height=bh+'px';
+  let bh=H, bw=Math.round(bh*w/h);
+  if(document.body.classList.contains('pvFull')){ const k=Math.min((innerWidth-8)/w,(innerHeight-8)/h); bw=Math.floor(w*k); bh=Math.floor(h*k); }
+  box.style.width=bw+'px'; box.style.height=bh+'px';
   f.width=w; f.height=h; f.style.width=w+'px'; f.style.height=h+'px'; f.style.transform='scale('+(bh/h)+')';
 }
 function pvSend(){ clearTimeout(pvT); pvT=setTimeout(()=>{ const f=$('pvF'); if(!pvReady||!f||!f.contentWindow) return; try{ f.contentWindow.postMessage({type:'cfg', cfg:JSON.parse(JSON.stringify(cfg)), media:MEDIA}, '*'); }catch(e){} }, 150); }
@@ -94,6 +96,7 @@ function pvStart(){
   const off=kv('pvoff')==='1'; document.body.classList.toggle('pvOff', off); $('pvTog').textContent=off?'إظهار المعاينة':'إخفاء المعاينة';
   $('pvTog').onclick=()=>{ const o=!document.body.classList.contains('pvOff'); document.body.classList.toggle('pvOff', o); kv('pvoff', o?'1':'0'); $('pvTog').textContent=o?'إظهار المعاينة':'إخفاء المعاينة'; };
   addEventListener('resize', pvSize);
+  $('pvBox').onclick=()=>{ document.body.classList.toggle('pvFull'); pvSize(); };
 }
 function loadThumbs(){
   const ks=[]; cfg.bg.photos.forEach(p=>{ if(p.id.startsWith('m:')) ks.push(p.id.slice(2)); });

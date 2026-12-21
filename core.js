@@ -1,7 +1,7 @@
 // شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
 // AboEliasEduApps-AEEA
 'use strict';
-const WEB_VER = '6';
+const WEB_VER = '7';
 const A = window.Android || null;
 const $ = id => document.getElementById(id);
 const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
@@ -20,6 +20,8 @@ const DEF = {
   look: {base:'t:rawdah', info:'mine', per:{fajr:'', dhuhr:'', asr:'', maghrib:'', isha:'', ramadan:'', eid:'', friday:''}},
   // العناصر: الخط '' = خط القالب، الحجم ٪، الإزاحة رأسيًا، المحاذاة
   fonts: {name:'', marquee:'', date:'', rem:''},
+  // خط ولون وحجم كل كلمة ورقم على الشاشة ('' = حسب القالب)
+  st: {home:{font:'',color:'',sz:100}, date:{font:'',color:'',sz:100}, temp:{font:'',color:'',sz:100}, clock:{font:'',color:'',sz:100}, nextLbl:{font:'',color:'',sz:100}, nextName:{font:'',color:'',sz:100}, nextTime:{font:'',color:'',sz:100}, remLbl:{font:'',color:'',sz:100}, remNum:{font:'',color:'',sz:100}, banner:{font:'',color:'',sz:100}, strip:{font:'',color:'',sz:100}},
   el: {date:{scale:100, dy:0, al:'c'}, clock:{on:true, scale:100, dy:0, al:'c'}, next:{on:true, scale:100, dy:0, al:'c'}, rem:{scale:100, dy:0, al:'c'}, strip:{dy:0}},
   // الأصوات: كل نغمة بتشغيلها ومستواها ومدتها أو تكرارها
   tone: {beep:{on:true, vol:1, n:3}, takbeer:{on:true, vol:1}, toot:{on:true, vol:1, dur:1.5}, voice:{on:true, vol:1}, soft:{on:true, vol:0.35, every:20}, vr:{on:false, vol:1, every:10}, tick:{on:true, vol:0.6}, alarm:{on:true, vol:1, mins:3}},
@@ -28,7 +30,7 @@ const DEF = {
   guest: {on:false, text:'أهلًا وسهلًا بكم', mute:true},
   mode: 'far', orient: 'auto', rot: 0,
   clock: {style:'flap', font:'', sec:false, digits:'hindi', h24:false, ampm:false},
-  show: {date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, remStyle:'ring', ringMode:'prev', ringBefore:60, mqSize:100},
+  show: {home:true, date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, remStyle:'ring', ringMode:'prev', ringBefore:60, mqSize:100},
   iq: {fajr:25, dhuhr:20, asr:20, maghrib:10, isha:20}, iqSec:true,
   iqPulse: {sound:true, every:20, vol:0.35},
   jum: {iq:0, quiet:45},
@@ -51,10 +53,11 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let cfg;
 function merge(d, s){ if(!s||typeof s!=='object'||Array.isArray(s)) return s===undefined?d:s; if(Array.isArray(d)) return Array.isArray(s)?s:d; const o={}; for(const k in d) o[k]=(k in s)?merge(d[k],s[k]):d[k]; for(const k in s) if(!(k in d)) o[k]=s[k]; return o; }
 function rawLoad(){ let s=null; try{ if(A&&A.load) s=A.load('cfg'); }catch(e){} if(!s){ try{ s=localStorage.getItem('shasha_cfg'); }catch(e){} } return s; }
-function loadCfg(){ try{ const raw=JSON.parse(rawLoad()||'{}'); cfg=merge(clone(DEF), raw); if(Object.keys(raw).length) migrate(cfg); else cfg._v=6; }catch(e){ cfg=clone(DEF); cfg._v=6; } }
+function loadCfg(){ try{ const raw=JSON.parse(rawLoad()||'{}'); cfg=merge(clone(DEF), raw); if(Object.keys(raw).length) migrate(cfg); else cfg._v=7; }catch(e){ cfg=clone(DEF); cfg._v=7; } }
 // ترحيل الإعدادات القديمة إلى الترتيب الجديد دون فقد شيء
 function migrate(c){
-  if((c._v||0)>=6) return c;
+  if((c._v||0)>=7) return c;
+  if((c._v||0)===6){ mig7(c); return c; }
   c.look.base = c.tpl==='classic' ? 'c' : 't:'+(c.tpl||'rawdah');
   if(c.tpl && c.tpl!=='classic') c.look.info='tpl';
   if(c.rw){ if(c.rw.nameFont) c.fonts.name=c.rw.nameFont; if(c.rw.numFont) c.clock.font=c.rw.numFont; if(c.rw.labelFont) c.fonts.date=c.rw.labelFont; }
@@ -69,7 +72,11 @@ function migrate(c){
   if(s.on) for(const k in s.on) if(s.on[k]===false && c.pp[k]) for(const t in c.pp[k]) c.pp[k][t]=false;
   const per=['fajr','dhuhr','dhuhr','asr','maghrib','isha']; // من خلفية لكل وقت (٦ فترات)
   for(const i in (c.bg&&c.bg.sched)||{}){ const v=c.bg.sched[i]; if(v && v!=='fav' && per[i] && !c.look.per[per[i]]) c.look.per[per[i]]=v; }
-  c._v=6; return c;
+  mig7(c); return c;
+}
+function mig7(c){ // الخطوط إلى نظام «خط ولون وحجم كل عنصر»
+  const S=c.st; S.date.font=c.fonts.date||''; S.clock.font=c.clock.font||''; S.nextName.font=c.fonts.name||''; S.remNum.font=c.fonts.rem||''; S.strip.font=c.fonts.marquee||'';
+  c._v=7;
 }
 function storeCfgLocal(){ const s=JSON.stringify(cfg); try{ localStorage.setItem('shasha_cfg', s); }catch(e){} try{ A&&A.store&&A.store('cfg', s); }catch(e){} }
 function saveCfg(){ cfg._ts=Date.now(); cfg._by=CLIENT; storeCfgLocal(); if(window.onCfgSaved) onCfgSaved(); }
