@@ -95,9 +95,20 @@ function pickBg(now){
 }
 let previewBg=null, previewUntil=0;
 function applyBg(force){
-  const now=Date.now();
-  const id = (previewBg && now<previewUntil) ? previewBg : pickBg(now);
+  const now=Date.now(), L=window.lookNow?lookNow(now):{id:'c'};
   const W=VW(), H=VH();
+  if(L.theme && !(previewBg && now<previewUntil)){ // خلفية القالب وزخرفته وألوانه
+    const t=L.theme, key='t:'+t.id;
+    if(!force && curBg===key && curBgInfo && curBgInfo.W===W && curBgInfo.H===H) return;
+    curBg=key; curBgInfo={W,H,theme:t};
+    const bg=$('bg'); bg.classList.toggle('photo', !!t.photo); bg.style.backgroundColor=t.base||'#000';
+    bg.style.backgroundImage = t.photo ? (t.scrim&&t.scrim.includes('gradient')?t.scrim+',':(t.scrim?'linear-gradient('+t.scrim+','+t.scrim+'),':''))+"url('"+t.photo+"')" : t.bg;
+    const ov=$('ov'); ov.setAttribute('viewBox','0 0 '+W+' '+H); ov.innerHTML=THEMES.ornSVG(t,W,H); $('scrim').style.display='none';
+    const r=document.documentElement.style; document.body.classList.toggle('light', !!t.light);
+    r.setProperty('--tx',t.tx); r.setProperty('--mut',t.mut); r.setProperty('--acc',t.acc); r.setProperty('--sh', t.light?'none':'0 0 .05em rgba(0,0,0,.45)');
+    return;
+  }
+  const id = (previewBg && now<previewUntil) ? previewBg : (L.bg || pickBg(now));
   if(!force && id===curBg && curBgInfo && curBgInfo.W===W && curBgInfo.H===H) return;
   const b=BG.build(id, W, H);
   b.W=W; b.H=H; curBg=id; curBgInfo=b;
@@ -150,7 +161,16 @@ function flapSet(el, str, small){
 
 // ---------------- الساعة ----------------
 function clockStr(now, sec){ const d=new Date(now); let h=d.getHours(); if(!cfg.clock.h24) h=h%12||12; return dg(h+':'+p2(d.getMinutes())+(sec?':'+p2(d.getSeconds()):'')); }
-function numFont(){ const f=cfg.clock.font; if(cfg.clock.style==='digital') return cfg.clock.digits==='hindi'?"'Changa'":"'Orbitron'"; return "'"+f+"','Cairo'"; }
+// خط كل عنصر: اختيار المستخدم، وإلا خط القالب، وإلا الخط الأصلي
+const DEF_FONT={clock:'Reem Kufi', rem:'Reem Kufi', next:'Cairo', date:'Cairo', strip:'Reem Kufi'};
+function elFont(k){
+  const own = k==='clock'?cfg.clock.font : k==='rem'?(cfg.fonts.rem||cfg.clock.font) : k==='next'?cfg.fonts.name : k==='date'?cfg.fonts.date : cfg.fonts.marquee;
+  if(own) return own;
+  const L=window.lookNow?lookNow():null, t=L&&L.theme;
+  if(t) return k==='clock'||k==='rem'?t.f.num : k==='next'?t.f.name : t.f.label;
+  return DEF_FONT[k];
+}
+function numFont(k){ if(cfg.clock.style==='digital') return cfg.clock.digits==='hindi'?"'Changa'":"'Orbitron'"; return "'"+elFont(k||'clock')+"','Cairo'"; }
 function renderClockInto(el, now, opts){
   const st=cfg.clock.style, sec=cfg.clock.sec && !opts.noSec;
   const ap = cfg.clock.ampm && !cfg.clock.h24 ? (new Date(now).getHours()<12?'ص':'م') : '';
@@ -159,7 +179,7 @@ function renderClockInto(el, now, opts){
     const d=new Date(now), hr=(d.getHours()%12+d.getMinutes()/60)*30, mn=(d.getMinutes()+d.getSeconds()/60)*6, sc=d.getSeconds()*6;
     let svg=el.querySelector('svg.an'), first=false;
     if(!svg){
-      let nums=''; for(let n=1;n<=12;n++){ const a=n*Math.PI/6; nums+=`<text x="${100+74*Math.sin(a)}" y="${107-74*Math.cos(a)}" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor" font-family="${cfg.clock.font}">${dg(n)}</text>`; }
+      let nums=''; for(let n=1;n<=12;n++){ const a=n*Math.PI/6; nums+=`<text x="${100+74*Math.sin(a)}" y="${107-74*Math.cos(a)}" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor" font-family="${elFont('clock')}">${dg(n)}</text>`; }
       el.innerHTML=`<svg class="an" viewBox="0 0 200 200" style="height:1em;width:1em;color:var(--tx)"><circle cx="100" cy="100" r="95" fill="rgba(0,0,0,.18)" stroke="var(--acc)" stroke-width="4"/>${nums}<line id="aH" x1="100" y1="100" x2="100" y2="52" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><line id="aM" x1="100" y1="100" x2="100" y2="30" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line id="aS" x1="100" y1="114" x2="100" y2="26" stroke="var(--acc)" stroke-width="2"/><circle cx="100" cy="100" r="6" fill="var(--acc)"/></svg>`;
       svg=el.querySelector('svg.an'); first=true;
     }
@@ -186,7 +206,21 @@ function setRing(now, label, str){
   const p=(now-start)/Math.max(1,end-start), arc=$('ringArc');
   arc.setAttribute('stroke-dashoffset', (540.35*Math.max(0,Math.min(1,p))).toFixed(1)); arc.setAttribute('stroke', specColor(p));
   if($('ringLbl').textContent!==label) $('ringLbl').textContent=label;
-  const t=$('ringTxt'); if(t.textContent!==str){ t.textContent=str; t.setAttribute('font-family', cfg.clock.style==='digital'?(cfg.clock.digits==='hindi'?'Changa':'Orbitron'):cfg.clock.font); t.setAttribute('font-size', str.length>4?50:58); }
+  const t=$('ringTxt'); if(t.textContent!==str){ t.textContent=str; t.setAttribute('font-family', numFont('rem').replace(/'/g,'')); t.setAttribute('font-size', str.length>4?50:58); }
+}
+// الساعة الرملية: الرمل ينزل من الأعلى إلى الأسفل
+function setGlass(now, label, str){
+  let start, end;
+  if(ph.phase==='iqwait'){ start=ph.cur.t; end=ph.iq; }
+  else if(ph.next){ end=ph.next.t; const prev=ph.ev.filter(e=>e.t<=now && (e.k!==1||cfg.show.sunrise)).pop(); start = cfg.show.ringMode==='before' ? end-cfg.show.ringBefore*60000 : (prev?prev.t:end-6*3600000); }
+  else return;
+  const p=Math.max(0,Math.min(1,(now-start)/Math.max(1,end-start)));
+  const up=$('gUp'), dn=$('gDn'); if(!up) return;
+  up.setAttribute('y', (22+56*p).toFixed(1)); up.setAttribute('height', (56*(1-p)).toFixed(1));
+  dn.setAttribute('y', (178-56*p).toFixed(1)); dn.setAttribute('height', (56*p).toFixed(1));
+  const c=specColor(p); up.setAttribute('fill',c); dn.setAttribute('fill',c); $('gStream').style.opacity=p<1?1:0; $('gStream').setAttribute('stroke',c);
+  if($('gLbl').textContent!==label) $('gLbl').textContent=label;
+  const t=$('gTxt'); if(t.textContent!==str){ t.textContent=str; t.setAttribute('font-family', numFont('rem').replace(/'/g,'')); }
 }
 function remStr(ms, withSec){
   if(withSec){ const s=Math.max(0,Math.ceil(ms/1000)); const m=Math.floor(s/60); return dg(m+':'+p2(s%60)); }
@@ -195,7 +229,7 @@ function remStr(ms, withSec){
 function setRem(str){
   const el=$('rem');
   if(cfg.clock.style==='flap'){ if(flapSet(el, str, true)) needFit=true; }
-  else { el.style.fontFamily=numFont(); if(el.textContent!==str){ if(el.textContent.length!==str.length) needFit=true; el.textContent=str; } }
+  else { el.style.fontFamily=numFont('rem'); if(el.textContent!==str){ if(el.textContent.length!==str.length) needFit=true; el.textContent=str; } }
 }
 
 // ---------------- التخطيط وملاءمة الخطوط ----------------
@@ -214,14 +248,20 @@ function layout(){
   document.body.classList.toggle('land', land);
   const far=cfg.mode==='far';
   const sigH=Math.max(14, Math.round(H*(land?.032:.024)));
-  const mqH=cfg.show.marquee ? Math.round(H*(land?.105:.072)*Math.max(.6,Math.min(2.2,(cfg.show.mqSize||100)/100))) : 0;
+  const E=cfg.el, sc=k=>Math.max(.6,Math.min(1.5,((E[k]&&E[k].scale)||100)/100));
+  const mqH=cfg.show.marquee ? Math.round(H*(land?.105:.072)*Math.max(.6,Math.min(2.2,((E.strip&&E.strip.scale)||cfg.show.mqSize||100)/100))) : 0;
   const s=$('sig'); s.style.height=sigH+'px'; s.style.fontSize=Math.round(sigH*.62)+'px';
-  const mq=$('marquee'); mq.style.display=cfg.show.marquee?'flex':'none'; mq.style.bottom=sigH+'px'; mq.style.height=mqH+'px'; $('mqIn').style.fontSize=Math.round(mqH*.68)+'px';
+  const mq=$('marquee'); mq.style.display=cfg.show.marquee?'flex':'none'; mq.style.bottom=(sigH-Math.round(((E.strip&&E.strip.dy)||0)*H/800))+'px'; mq.style.height=mqH+'px'; $('mqIn').style.fontSize=Math.round(mqH*.68)+'px';
   const main=$('main'); main.style.height=(H-sigH-mqH)+'px';
   const tb=$('topbar'); const tbH=Math.round(H*(land?.085:.06)); tb.style.height=tbH+'px'; tb.style.marginTop=Math.round(H*.012)+'px'; $('temp').style.fontSize=Math.round(tbH*.62)+'px';
   $('timerBar').style.bottom=(sigH+mqH+Math.round(H*.015))+'px'; $('timerBar').style.fontSize=Math.round(H*(land?.075:.05))+'px';
   const mid=$('mid'), colB=$('colB');
-  $('remBlk').classList.toggle('ringOn', !!cfg.show.ring);
+  const rs=cfg.show.remStyle||'text';
+  $('remBlk').classList.toggle('ringOn', rs==='ring'); $('remBlk').classList.toggle('glassOn', rs==='glass');
+  $('clock').classList.toggle('hide', E.clock.on===false); $('nextBlk').classList.toggle('hide', E.next.on===false);
+  const AL={r:'flex-start', c:'center', l:'flex-end'};
+  [['date','date'],['clock','clock'],['next','nextBlk'],['rem','remBlk']].forEach(([k,id])=>{ const e=$(id), c=E[k]||{}; e.style.alignItems=AL[c.al||'c']; e.style.textAlign={r:'right',c:'center',l:'left'}[c.al||'c']; e.style.transform=c.dy?'translateY('+Math.round(c.dy*H/800)+'px)':''; });
+  const rr=document.documentElement.style; rr.setProperty('--pnf', "'"+elFont('next')+"','Cairo',sans-serif"); rr.setProperty('--mqf', "'"+elFont('strip')+"','Cairo',sans-serif"); rr.setProperty('--dtf', "'"+elFont('date')+"','Cairo',sans-serif"); rr.setProperty('--nf', "'"+elFont('clock')+"','Cairo',sans-serif"); rr.setProperty('--rmf', numFont('rem'));
   mid.style.flexDirection = land?'row':'column';
   const showRem = remVisible;
   $('remBlk').classList.toggle('hide', !showRem);
@@ -234,6 +274,9 @@ function layout(){
     : (far ? {date:.7, mid:8.6, clock:3.1, colB:5.5, next:2.8, rem:2.7, ram:1.4, had:2.4, banner:.75}
            : {date:.7, mid:6.8, clock:2.4, colB:4.4, next:2.3, rem:2.1, ram:1.3, had:3.2, banner:.7});
   if(!showRem){ W8.next+=W8.rem*.45; if(!land) { W8.colB-=W8.rem*.55; W8.mid-=W8.rem*.55; } }
+  W8.date*=sc('date'); W8.clock*=sc('clock'); W8.next*=sc('next'); W8.rem*=sc('rem');
+  if(E.clock.on===false){ if(land) W8.colB+=W8.clock; else { W8.colB+=W8.clock*.6; W8.mid-=W8.clock*.4; } W8.clock=0; }
+  if(E.next.on===false){ W8.rem+=W8.next*.6; W8.next=0; }
   $('date').style.flex=W8.date+' 1 0'; mid.style.flex=W8.mid+' 1 0'; $('clock').style.flex=W8.clock+' 1 0'; colB.style.flex=W8.colB+' 1 0';
   $('nextBlk').style.flex=W8.next+' 1 0'; $('remBlk').style.flex=W8.rem+' 1 0'; $('ramBlk').style.flex=W8.ram+' 1 0'; $('hadBlk').style.flex=W8.had+' 1 0'; $('banner').style.flex=W8.banner+' 1 0';
   needFit=true;
@@ -256,7 +299,7 @@ function fitAll(){
   fitEl($('clock'));
   fitEl($('nextBlk'));
   fitEl($('remBlk'));
-  if(!cfg.show.ring){ const pt=parseFloat(getComputedStyle($('ptime')).fontSize), rb=$('remBlk'), rf=parseFloat(rb.style.fontSize||'0'); if(pt && rf*0.8>pt) rb.style.fontSize=Math.floor(pt/0.8)+'px'; }
+  if((cfg.show.remStyle||'text')==='text'){ const pt=parseFloat(getComputedStyle($('ptime')).fontSize), rb=$('remBlk'), rf=parseFloat(rb.style.fontSize||'0'); if(pt && rf*0.8>pt) rb.style.fontSize=Math.floor(pt/0.8)+'px'; }
   fitEl($('ramBlk'));
   fitEl($('hadBlk'), H*.075);
   fitEl($('banner'), H*.06);
@@ -284,7 +327,7 @@ function render(){
   if($('pname').textContent!==name){ $('pname').textContent=name; needFit=true; }
   if($('ptime').textContent!==time){ $('ptime').textContent=time; needFit=true; }
   if($('remLbl').textContent!==rlabel){ $('remLbl').textContent=rlabel; needFit=true; }
-  if(showRem){ if(cfg.show.ring) setRing(now, rlabel, rstr); else setRem(rstr); }
+  if(showRem){ const rs=cfg.show.remStyle||'text'; if(rs==='ring') setRing(now, rlabel, rstr); else if(rs==='glass') setGlass(now, rlabel, rstr); else setRem(rstr); }
   // كل دقيقة
   const mi=Math.floor(now/60000);
   if(mi!==lastMinute){ lastMinute=mi; minuteTasks(now); }
@@ -296,6 +339,7 @@ function render(){
   if(needFit) fitAll();
 }
 function minuteTasks(now){
+  if(window.tplLookChanged && tplLookChanged(now)){ layout(); window.tplApply&&tplApply(); applyBg(true); }
   applyBg();
   marquee(now);
   ramadanBlk(now);
@@ -324,6 +368,8 @@ function marquee(now){
   if(X.ram) h+='<span>الإمساك '+hm(X.t[0]-cfg.imsak*60000)+'</span>';
   ev.forEach(e=>{ h+='<span class="'+(e.t===nx?'nx':'')+'">'+e.name+' '+hm(e.t)+'</span>'; });
   const fr=fastingReminder(now); if(fr) h+='<span class="rm">تذكير: غدًا '+fr.title+'</span>';
+  if(cfg.home&&cfg.home.nightTimes){ const mg=now>D.t[4]?D.t[4]:dayOf(now,-1).t[4], fj=now>D.t[4]?N.t[0]:D.t[0], len=fj-mg; h+='<span>منتصف الليل '+hm(mg+len/2)+'</span><span>الثلث الأخير '+hm(mg+len*2/3)+'</span>'; }
+  if(cfg.home&&cfg.home.forecast&&weather&&weather.max!=null) h+='<span class="rm">طقس اليوم '+dg(weather.max)+'° '+dg(weather.min)+'°'+(weather.rain>=30?' مطر '+dg(weather.rain)+'٪':'')+'</span>';
   const el=$('mqIn');
   if(el._h!==h){ el._h=h; el.innerHTML=h; startMarquee(); }
 }
@@ -354,17 +400,27 @@ function fastingReminder(now){
   if(on.monthu && h.m!==9 && (target.wd===1||target.wd===4) && !(h.m===10&&h.d===1) && !(h.m===12&&h.d>=10&&h.d<=13)) return Object.assign({k:'monthu'},F.monthu);
   return null;
 }
+function homeItems(now){
+  const L=[], D=dayOf(now,0), H=cfg.home||{}, occ=occasionNow(now), h=D.h, fr=fastingReminder(now);
+  if(cfg.guest&&cfg.guest.on&&cfg.guest.text) L.push(cfg.guest.text);
+  if(occ==='ramadan') L.push(CONTENT.greetings.ramadan.title);
+  else if(occ==='eid'||occ==='adha') L.push(CONTENT.greetings.eid.title);
+  else if(h.m===12&&h.d===9) L.push('يوم عرفة');
+  if(fr) L.push('غدًا '+fr.title);
+  if(D.ram && cfg.occ.ramadan && H.ramCount){ const m=D.t[4]-now; if(m>0 && now>D.t[0]) L.push('متبقٍّ للإفطار '+remStr(m,false)); }
+  if(D.wd===5){ const m=D.t[4]-now;
+    if(H.friHour && m>0 && m<=3600000) L.push('آخر ساعة من الجمعة '+remStr(m,false));
+    else if(H.kahf && now<D.t[3]) L.push('تذكير بقراءة سورة الكهف'); }
+  return L;
+}
+let banIdx=0;
 function bannerBlk(now){
-  const occ=occasionNow(now), h=dayOf(now,0).h, fr=fastingReminder(now);
-  let t='';
-  if(occ==='ramadan') t=CONTENT.greetings.ramadan.title;
-  else if(occ==='eid'||occ==='adha') t=CONTENT.greetings.eid.title;
-  else if(h.m===12&&h.d===9) t='يوم عرفة';
-  if(fr) t = 'غدًا '+fr.title;
+  const L=homeItems(now); const t=L.length?L[banIdx++%L.length]:'';
   const e=$('banner'); const show=!!t && cfg.show.banner;
   e.classList.toggle('hide', !show);
   if(e.textContent!==t){ e.textContent=t; needFit=true; }
 }
+setInterval(()=>{ if(homeItems(Date.now()).length>1) bannerBlk(Date.now()); }, 8000);
 
 // ---------------- الطبقات الكاملة (أذان، إقامة، صلاة، أذكار) ----------------
 let dhikrUntil=0, nextDhikr=Date.now()+20000, dhikrCount=0, afterIdx=0, afterNext=0, lastPhase='';
@@ -396,6 +452,8 @@ function pool(now){
   const add=(arr,top,cat)=>arr.forEach((x,i)=>{ if(!off[cat+i]) items.push({top, t:x.t, s:x.s}); });
   const t=D.t; let ctx=null;
   if(now>t[0] && now<t[1]+2*3600000) ctx='morning'; else if(now>t[3] && now<t[4]) ctx='evening';
+  if(now>t[5]+30*60000 && cfg.home && cfg.home.sleep!==false && C.sleep) ctx='sleep';
+  if(ctx==='sleep'){ add(C.sleep,'أذكار النوم','s'); add(C.sleep,'أذكار النوم','s'); }
   if(ctx==='morning') add(C.morning,'أذكار الصباح','m');
   else if(ctx==='evening') add(C.evening,'أذكار المساء','e');
   if(D.h.m===12 && D.h.d===9) add(C.arafah,'يوم عرفة','a');
@@ -425,7 +483,7 @@ function phaseLayers(now){
   }
   if(p==='iqama'||p==='pray'){ hideFull(); quiet.classList.add('on'); $('qClock').textContent=clockStr(now,false); $('qName').textContent=ph.cur.fri?'الجمعة':ph.cur.name;
     const H=VH(), W=VW(), m=Math.min(W,H*.62); $('qTop').style.fontSize=(m*.085)+'px'; $('qName').style.fontSize=(m*.2)+'px'; $('qClock').style.fontSize=(m*.13)+'px';
-    if(cfg.iqPulse.sound && cfg.iqPulse.every>0){ const k=Math.floor((now-(ph.iq||ph.cur.t))/(cfg.iqPulse.every*1000)); if(k>0) fire('qp'+(ph.iq||ph.cur.t)+'_'+k, SND.soft); }
+    const ts=cfg.tone.soft; if(ts.on && ts.every>0 && ppOn(ph.cur.k,'soft')){ const k=Math.floor((now-(ph.iq||ph.cur.t))/(ts.every*1000)); if(k>0) fire('qp'+(ph.iq||ph.cur.t)+'_'+k, SND.soft); }
     return; }
   quiet.classList.remove('on');
   if(p==='after'){
@@ -460,39 +518,47 @@ setInterval(hadithBox, (cfg.had.every||40)*1000);
 // ---------------- الأصوات ----------------
 let AC=null;
 function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==='suspended') AC.resume(); return AC; }
-function tone(f, t0, dur, type, vol){ const a=ac(); if(!a) return; const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.value=f; const v=(vol||.3)*cfg.snd.vol, T=a.currentTime+t0; g.gain.setValueAtTime(0.0001,T); g.gain.exponentialRampToValueAtTime(v,T+.015); g.gain.setValueAtTime(v,T+Math.max(.02,dur-.06)); g.gain.exponentialRampToValueAtTime(.0001,T+dur); o.connect(g); g.connect(a.destination); o.start(T); o.stop(T+dur+.02); }
+function tone(f, t0, dur, type, vol){ const a=ac(); if(!a || muted()) return; const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.value=f; const v=(vol||.3)*cfg.snd.vol, T=a.currentTime+t0; g.gain.setValueAtTime(0.0001,T); g.gain.exponentialRampToValueAtTime(v,T+.015); g.gain.setValueAtTime(v,T+Math.max(.02,dur-.06)); g.gain.exponentialRampToValueAtTime(.0001,T+dur); o.connect(g); g.connect(a.destination); o.start(T); o.stop(T+dur+.02); }
+const TN=k=>(cfg.tone&&cfg.tone[k])||{};
+const muted=()=>!!(window.PREVIEW || (cfg.guest&&cfg.guest.on&&cfg.guest.mute));
 const SND={
-  beep:()=>tone(1000,0,.18,'sine',.45),
-  toot:()=>{ tone(740,0,1.5,'square',.16); tone(370,0,1.5,'sine',.25); },
-  chime:()=>{ [659,523,392].forEach((f,i)=>{ tone(f,i*.55,1.3,'sine',.35); tone(f*2,i*.55,.9,'sine',.08); }); },
-  tick:()=>{ const a=ac(); if(!a) return; const b=a.createBuffer(1,a.sampleRate*.022,a.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,6); const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(); f.type='bandpass'; f.frequency.value=3000; g.gain.value=cfg.snd.vol; s.buffer=b; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); },
-  unlock:()=>{ tone(190,0,.08,'square',.3); tone(120,.08,.14,'square',.3); },
-  alarm:()=>{ tone(880,0,.16,'sine',.4); tone(880,.24,.16,'sine',.4); tone(1175,.48,.22,'sine',.4); },
-  soft:()=>{ const v=cfg.iqPulse.vol/Math.max(.05,cfg.snd.vol); tone(528,0,1.6,'sine',.22*v); tone(792,.05,1.2,'sine',.06*v); }
+  beep:()=>tone(1000,0,.18,'sine',.45*(TN('beep').vol??1)),
+  toot:()=>{ const v=TN('toot').vol??1, d=Math.max(.4,TN('toot').dur||1.5); tone(740,0,d,'square',.16*v); tone(370,0,d,'sine',.25*v); },
+  chime:()=>{ const v=TN('takbeer').vol??1; [659,523,392].forEach((f,i)=>{ tone(f,i*.55,1.3,'sine',.35*v); tone(f*2,i*.55,.9,'sine',.08*v); }); },
+  tick:()=>{ const a=ac(); if(!a) return; const b=a.createBuffer(1,a.sampleRate*.022,a.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,6); const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(); f.type='bandpass'; f.frequency.value=3000; if(muted()||TN('tick').on===false) return; g.gain.value=cfg.snd.vol*(TN('tick').vol??.6); s.buffer=b; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); },
+  unlock:()=>{ if(TN('tick').on===false) return; const v=TN('tick').vol??.6; tone(190,0,.08,'square',.5*v); tone(120,.08,.14,'square',.5*v); },
+  alarm:()=>{ if(TN('alarm').on===false) return; const v=TN('alarm').vol??1; tone(880,0,.16,'sine',.4*v); tone(880,.24,.16,'sine',.4*v); tone(1175,.48,.22,'sine',.4*v); },
+  soft:()=>{ const v=(TN('soft').vol??.35)/.35; tone(528,0,1.6,'sine',.22*v); tone(792,.05,1.2,'sine',.06*v); }
 };
 let audioEl=null;
-function playFile(src, fallback){ src=mediaURL(src); if(!src){ fallback&&fallback(); return; } try{ if(audioEl){ audioEl.pause(); } audioEl=new Audio(src); audioEl.volume=Math.min(1,cfg.snd.vol); const p=audioEl.play(); if(p&&p.catch) p.catch(()=>fallback&&fallback()); }catch(e){ fallback&&fallback(); } }
+function playFile(src, fallback, vol){ if(muted()) return; src=mediaURL(src); if(!src){ fallback&&fallback(); return; } try{ if(audioEl){ audioEl.pause(); } audioEl=new Audio(src); audioEl.volume=Math.max(0,Math.min(1,cfg.snd.vol*(vol??1))); const p=audioEl.play(); if(p&&p.catch) p.catch(()=>fallback&&fallback()); }catch(e){ fallback&&fallback(); } }
 const fired={};
 function fire(key, fn){ if(fired[key]) return; fired[key]=1; fn(); }
+const ppOn=(k,t)=>{ const p=cfg.pp&&cfg.pp[PK[k]]; return !p || p[t]!==false; };
 function sounds(now){
-  const n=ph.nextAdhan;
-  if(n){
-    const on=cfg.snd.on[PK[n.k]]!==false, s=Math.ceil((n.t-now)/1000);
-    if(on && cfg.snd.pre && s>=1 && s<=3) fire(n.t+'p'+s, SND.beep);
-  }
+  const n=ph.nextAdhan, T=cfg.tone;
+  if(n){ const s=Math.ceil((n.t-now)/1000), N=Math.max(1,Math.min(5,T.beep.n||3));
+    if(T.beep.on && ppOn(n.k,'beep') && s>=1 && s<=N) fire(n.t+'p'+s, SND.beep); }
   const c=ph.cur;
-  if(c && now-c.t<4000 && now>=c.t){
-    const on=cfg.snd.on[PK[c.k]]!==false;
-    if(on && cfg.snd.takbeer) fire(c.t+'a', ()=>{ if(cfg.snd.takbeerFile) playFile(cfg.snd.takbeerFile, SND.chime); else SND.chime(); });
-  }
+  if(c && now-c.t<4000 && now>=c.t && T.takbeer.on && ppOn(c.k,'takbeer'))
+    fire(c.t+'a', ()=>{ if(cfg.snd.takbeerFile) playFile(cfg.snd.takbeerFile, SND.chime, T.takbeer.vol); else SND.chime(); });
   if(c && ph.iq && now>=ph.iq && now-ph.iq<4000){
-    const on=cfg.snd.on[PK[c.k]]!==false;
-    if(on) fire(ph.iq+'i', ()=>{
-      if(cfg.snd.toot) SND.toot();
-      if(cfg.snd.voice && cfg.snd.voiceFile) setTimeout(()=>playFile(cfg.snd.voiceFile), cfg.snd.toot?1700:0);
-    });
+    const toot=T.toot.on && ppOn(c.k,'toot'), voice=T.voice.on && ppOn(c.k,'voice') && cfg.snd.voiceFile;
+    fire(ph.iq+'i', ()=>{ if(toot) SND.toot(); if(voice) setTimeout(()=>playFile(cfg.snd.voiceFile, null, T.voice.vol), toot?Math.max(.4,T.toot.dur||1.5)*1000+200:0); });
   }
 }
+function testTone(a){ ac();
+  if(a==='beep'){ for(let i=0;i<Math.max(1,cfg.tone.beep.n||3);i++) setTimeout(SND.beep,i*1000); }
+  else if(a==='takbeer') cfg.snd.takbeerFile?playFile(cfg.snd.takbeerFile, SND.chime, cfg.tone.takbeer.vol):SND.chime();
+  else if(a==='toot') SND.toot();
+  else if(a==='voice'||a==='iqama'){ if(a==='iqama') SND.toot(); if(cfg.snd.voiceFile) setTimeout(()=>playFile(cfg.snd.voiceFile,null,cfg.tone.voice.vol), a==='iqama'?1700:0); }
+  else if(a==='soft') SND.soft();
+  else if(a==='vr') playVR();
+  else if(a==='tick'){ SND.tick(); setTimeout(SND.tick,120); setTimeout(SND.unlock,400); }
+  else if(a==='alarm') SND.alarm();
+  else if(a && a.startsWith('m:')) playFile(a);
+}
+window.testTone=testTone;
 
 // ---------------- الطقس ----------------
 let weather=null;
@@ -507,8 +573,8 @@ const WICON={
 function wIcon(code, day){ if(code===0||code===1) return day?WICON.sun:WICON.moon; if(code<=3) return WICON.cloud; if(code===45||code===48) return WICON.fog; if(code>=95) return WICON.storm; if(code>=51) return WICON.rain; return WICON.cloud; }
 function fetchWeather(){
   if(!cfg.show.temp) return;
-  const u='https://api.open-meteo.com/v1/forecast?latitude='+cfg.loc.lat+'&longitude='+cfg.loc.lng+'&current=temperature_2m,weather_code,is_day&timezone=auto';
-  http(u, b=>{ try{ const j=JSON.parse(b), c=j.current; weather={t:Math.round(c.temperature_2m), code:c.weather_code, day:c.is_day===1, at:Date.now()}; }catch(e){ if(weather && Date.now()-weather.at>3*3600000) weather=null; } renderTemp(); });
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+cfg.loc.lat+'&longitude='+cfg.loc.lng+'&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto';
+  http(u, b=>{ try{ const j=JSON.parse(b), c=j.current; const dl=j.daily||{}; weather={t:Math.round(c.temperature_2m), code:c.weather_code, day:c.is_day===1, at:Date.now(), max:dl.temperature_2m_max?Math.round(dl.temperature_2m_max[0]):null, min:dl.temperature_2m_min?Math.round(dl.temperature_2m_min[0]):null, rain:dl.precipitation_probability_max?dl.precipitation_probability_max[0]:0}; }catch(e){ if(weather && Date.now()-weather.at>3*3600000) weather=null; } renderTemp(); });
 }
 function renderTemp(){
   const e=$('temp'); let h='';
@@ -540,15 +606,29 @@ $('night').addEventListener('click', ()=>{ wakeUntil=Date.now()+60000; nightChec
 
 // ---------------- النبضة ----------------
 const PULSE_PAL={rainbow:['#E24B4A','#EF9F27','#FAC775','#97C459','#5DCAA5','#378ADD','#7F77DD','#D4537E'], gold:['#FAC775','#BA7517','#5DCAA5','#FFFFFF'], soft:['#9FE1CB','#B5D4F4','#CECBF6','#F4C0D1']};
+let PW=[], pRAF=0;
 function pulseOne(delay){
   setTimeout(()=>{
-    const box=$('pulses'), W=VW(), H=VH(), x=Math.random()*W, y=Math.random()*H;
-    const far=Math.max(Math.hypot(x,y),Math.hypot(W-x,y),Math.hypot(x,H-y),Math.hypot(W-x,H-y))*2.1;
+    const W=VW(), H=VH(), x=Math.random()*W, y=Math.random()*H;
+    const far=Math.max(Math.hypot(x,y),Math.hypot(W-x,y),Math.hypot(x,H-y),Math.hypot(W-x,H-y))*1.05;
     let cols=PULSE_PAL[cfg.pulse.pal]||PULSE_PAL.rainbow;
     const occ=occasionNow(Date.now()); if(cfg.pulse.pal==='occasion') cols = occ==='ramadan'?['#FAC775','#7F77DD','#BA7517']:occ?['#FAC775','#F4C0D1','#9FE1CB','#B5D4F4']:PULSE_PAL.gold;
-    const st=Math.floor(Math.random()*cols.length), u=Math.min(W,H)/100;
-    for(let i=0;i<6;i++) setTimeout(()=>{ const r=document.createElement('div'), c=cols[(st+i)%cols.length]; r.className='ring'; r.style.width=r.style.height=far+'px'; r.style.left=x+'px'; r.style.top=y+'px'; r.style.border=((14-i*1.6)*u/3)+'px solid '+c; r.style.background=c+'1f'; box.appendChild(r); setTimeout(()=>r.remove(),3300); }, i*230);
+    const st=Math.floor(Math.random()*cols.length), u=Math.min(W,H)/100, t0=performance.now();
+    for(let i=0;i<6;i++) PW.push({x, y, far, c:cols[(st+i)%cols.length], w:(14-i*1.6)*u/3, t:t0+i*230});
+    if(!pRAF) pRAF=requestAnimationFrame(pulseDraw);
   }, delay);
+}
+function pulseDraw(now){
+  const cv=$('pulses'), W=VW(), H=VH(), k=.5; // نصف الدقة يكفي للنبضة الناعمة
+  if(cv.width!==Math.round(W*k)||cv.height!==Math.round(H*k)){ cv.width=Math.round(W*k); cv.height=Math.round(H*k); }
+  const g=cv.getContext('2d'); g.clearRect(0,0,cv.width,cv.height);
+  PW=PW.filter(p=>now-p.t<3200);
+  PW.forEach(p=>{ const e=now-p.t; if(e<0) return; const q=e/3200, r=(1-Math.pow(1-q,3))*p.far, a=q<.7?.85-.4*(q/.7):.45*(1-(q-.7)/.3);
+    g.globalAlpha=Math.max(0,a); g.beginPath(); g.arc(p.x*k, p.y*k, Math.max(1,r*k), 0, Math.PI*2);
+    g.fillStyle=p.c+'1f'; g.fill(); g.lineWidth=p.w*k; g.strokeStyle=p.c; g.stroke(); });
+  g.globalAlpha=1;
+  pRAF = PW.length ? requestAnimationFrame(pulseDraw) : 0;
+  if(!PW.length) g.clearRect(0,0,cv.width,cv.height);
 }
 function pulse(){ for(let j=0;j<Math.max(1,cfg.pulse.count);j++) pulseOne(j*180); }
 let nextPulse=Date.now()+90000;
@@ -576,7 +656,7 @@ function timerTick(now){
     if(ph.phase==='adhan'||ph.phase==='iqama') return; // ينتظر انتهاء الأذان
     timer=null; localStorage.removeItem('shasha_timer'); bar.classList.remove('on');
     $('timerEnd').classList.add('on'); SND.alarm(); clearInterval(alarmIv); alarmIv=setInterval(SND.alarm, 1500);
-    setTimeout(()=>{ if(alarmIv){ clearInterval(alarmIv); alarmIv=null; } }, 3*60000);
+    setTimeout(()=>{ if(alarmIv){ clearInterval(alarmIv); alarmIv=null; } }, Math.max(.25,cfg.tone.alarm.mins||3)*60000);
     return;
   }
   bar.classList.add('on');
@@ -610,14 +690,14 @@ window.onResumeApp=()=>{ needFit=true; applyBg(true); };
 const VR_TTS=['اذكر الله','صلِّ على النبي','سبحان الله وبحمده','أستغفر الله'];
 let nextVR=Date.now()+5*60000, vrIdx=0;
 setInterval(()=>{
-  const now=Date.now(); if(!cfg.vr.on || !ph || ph.phase!=='normal' || nightOn) return;
+  const now=Date.now(); if(!cfg.tone.vr.on || !ph || ph.phase!=='normal' || nightOn || muted()) return;
   if(ph.nextAdhan && ph.nextAdhan.t-now<5*60000) return;
-  if(now<nextVR) return; nextVR=now+Math.max(1,cfg.vr.every)*60000;
+  if(now<nextVR) return; nextVR=now+Math.max(1,cfg.tone.vr.every||10)*60000;
   playVR();
 }, 5000);
 function playVR(){
   const clips=(cfg.vr.clips||[]).filter(c=>c.on!==false && mediaURL(c.id));
-  if(clips.length){ const c=clips[vrIdx++%clips.length]; playFile(c.id); return; }
+  if(clips.length){ const c=clips[vrIdx++%clips.length]; playFile(c.id, null, cfg.tone.vr.vol); return; }
   if(cfg.vr.tts && A && A.speak){ try{ A.speak(VR_TTS[vrIdx++%VR_TTS.length]); }catch(e){} }
 }
 
@@ -637,7 +717,7 @@ window.onCfgSaved=()=>{ clearTimeout(pushT); pushT=setTimeout(()=>Sync.put('/cfg
 function remoteCfg(r){
   if(!r || typeof r!=='object' || r._by===CLIENT) return;
   if((r._ts||0) <= (cfg._ts||0)) return;
-  cfg=merge(clone(DEF), r); storeCfgLocal(); fetchMedia(); cacheWebPhotos(); applyAll();
+  cfg=migrate(merge(clone(DEF), r)); storeCfgLocal(); fetchMedia(); cacheWebPhotos(); applyAll();
   if($('settings').classList.contains('on') && window.redrawSettings) redrawSettings();
   toast('وصلت إعدادات جديدة من الجوال', 2500);
 }
@@ -659,15 +739,9 @@ function runCmd(c){
   else if(c.type==='reload') reloadFresh();
   else if(c.type==='vr') playVR();
   else if(c.type==='preview'){ let i=0; const L=cfg.bg.fav.slice(0,12); const iv=setInterval(()=>{ if(i>=L.length){ clearInterval(iv); previewBg=null; applyBg(true); return; } previewBg=L[i++]; previewUntil=Date.now()+3000; applyBg(true); }, 2500); }
-  else if(c.type==='test'){ const a=c.arg;
-    if(a==='beep'){ SND.beep(); setTimeout(SND.beep,1000); setTimeout(SND.beep,2000); }
-    else if(a==='takbeer') cfg.snd.takbeerFile?playFile(cfg.snd.takbeerFile, SND.chime):SND.chime();
-    else if(a==='iqama'){ SND.toot(); if(cfg.snd.voiceFile) setTimeout(()=>playFile(cfg.snd.voiceFile),1700); }
-    else if(a==='soft') SND.soft();
-    else if(a && a.startsWith('m:')) playFile(a);
-  }
+  else if(c.type==='test') testTone(c.arg);
 }
-function ping(){ Sync.put('/ping', {t:Date.now(), v:WEB_VER, apk:(A&&A.version)?A.version():'', loc:cfg.loc.name}).catch(()=>{}); }
+function ping(){ Sync.put('/ping', {t:Date.now(), v:WEB_VER, apk:(A&&A.version)?A.version():'', loc:cfg.loc.name, w:Math.round(VW()), h:Math.round(VH())}).catch(()=>{}); }
 function startSync(){
   Sync.get('/cfg').then(r=>{
     syncOk=true;
@@ -696,8 +770,7 @@ function applyAll(){
   dayCache={};
   try{ A&&A.setOrientation(cfg.orient); }catch(e){}
   layout(); applyBg(true); minuteTasks(Date.now());
-  const r=document.documentElement.style; r.setProperty('--pnf', "'"+(cfg.fonts.name||'Cairo')+"','Cairo',sans-serif"); r.setProperty('--mqf', "'"+(cfg.fonts.marquee||'Reem Kufi')+"','Cairo',sans-serif"); r.setProperty('--dtf', "'"+(cfg.fonts.date||'Cairo')+"','Cairo',sans-serif");
-  window.tplApply&&tplApply();
+  window.tplApply&&tplApply(); layout(); applyBg(true);
   $('date').textContent=dateText(Date.now());
   $('clock').innerHTML=''; $('clock')._k=''; $('rem').innerHTML='';
   if(cfg.show.hadith) hadithBox();
@@ -708,7 +781,12 @@ document.fonts && document.fonts.ready.then(()=>{ needFit=true; startMarquee(); 
 setTimeout(()=>{ needFit=true; if($('full').classList.contains('on')) fitFull(); }, 1500);
 applyAll();
 setInterval(render, 1000);
+if(window.PREVIEW){
+  window.addEventListener('message', e=>{ const m=e.data||{}; if(m.type!=='cfg') return; if(m.media) Object.assign(MEDIA, m.media); if(m.weather) weather=m.weather; cfg=migrate(merge(clone(DEF), m.cfg)); cfg.rot=0; dayCache={}; applyAll(); });
+  parent.postMessage({type:'ready'}, '*'); fetchWeather();
+} else {
 setTimeout(startSync, 1500); setTimeout(checkVersion, 60000); cacheWebPhotos();
 fetchWeather();
-if(!localStorage.getItem('shasha_init')){ localStorage.setItem('shasha_init','1'); setTimeout(()=>locate(false), 2500); }
+}
+if(window.PREVIEW){} else if(!localStorage.getItem('shasha_init')){ localStorage.setItem('shasha_init','1'); setTimeout(()=>locate(false), 2500); }
 else if(cfg.loc.auto===true && !cfg.loc.how){ setTimeout(()=>locate(true), 4000); }

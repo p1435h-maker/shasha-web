@@ -67,7 +67,26 @@ html,body{height:100%;background:#0b1512;color:#eee;font-family:var(--tf)}
 .chips button.on{background:#1D9E75;border-color:#1D9E75;color:#fff}
 #toast{position:fixed;z-index:80;left:50%;top:calc(6*var(--vh));transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:12px;font-family:var(--tf);font-size:18px;display:none;max-width:calc(90*var(--vw));text-align:center;text-shadow:none}
 #cityRes div{padding:10px;border-bottom:1px solid #1a302a;font-size:17px}
+.fpick{display:flex;align-items:center;gap:8px}
+.fpv{min-width:92px;text-align:center;font-size:22px;background:#0b1512;border:1px solid #2b6b5c;border-radius:8px;padding:2px 8px;color:#FAC775;white-space:nowrap}
+.dim{opacity:.38;pointer-events:none}
+.tone{border-bottom:1px solid #1a302a;padding:4px 0}
+.tone:last-child{border-bottom:none}
+table.pp{width:100%;border-collapse:collapse;font-size:15px}
+table.pp th{font-weight:700;color:#cfe;padding:6px 2px;text-align:center}
+table.pp td{text-align:center;padding:4px 2px}
+table.pp button{width:44px;height:36px;border-radius:8px;border:1px solid #2b6b5c;background:none;color:#8fb;font-size:16px}
+table.pp button.on{background:#1D9E75;border-color:#1D9E75;color:#fff}
 
+
+#pvBar{position:fixed;top:0;left:0;right:0;z-index:61;background:#061210;border-bottom:1px solid #1c5246;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px;height:var(--pvH,230px)}
+#pvBox{position:relative;height:100%;overflow:hidden;border-radius:8px;border:2px solid #2b6b5c;background:#000}
+#pvF{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
+#pvTog{position:absolute;bottom:6px;left:8px;font-size:13px;padding:4px 10px}
+body.pvOff #pvBox{display:none}
+body.pvOff #pvBar{height:40px}
+#settings{top:var(--pvH,230px)!important}
+body.pvOff #settings{top:40px!important}
 #cover{position:fixed;inset:0;z-index:90;background:#0b1512;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:14px}
 #cover h2{color:#FAC775;font-size:24px}
 #cover p{font-size:17px;line-height:1.8;color:#cde}
@@ -83,6 +102,7 @@ html,body{height:100%;background:#0b1512;color:#eee;font-family:var(--tf)}
 <link rel="stylesheet" href="miqat-tpl.css">
 </head>
 <body>
+<div id="pvBar"><div id="pvBox"><iframe id="pvF" title="معاينة الشاشة" tabindex="-1"></iframe></div><button id="pvTog" class="btn">إخفاء المعاينة</button></div>
 <div id="settings"></div>
 <div id="cover"><h2>شاشة ميقاتي</h2><p id="coverTxt">جارٍ الاتصال بالشاشة…</p><div class="sig">AboEliasEduApps-AEEA</div></div>
 <div id="rec"><div class="box"><h3 id="recTitle">تسجيل</h3><div style="color:#cde;font-size:15px">اضغط الزر الأحمر وتكلم، ثم اضغطه مرة أخرى للإيقاف</div><button id="recBtn">تسجيل</button><div id="recT"></div><audio id="recPlay" controls style="width:100%;margin-top:10px;display:none"></audio><div class="row" style="justify-content:center;gap:10px;border:none"><button class="btn p" id="recSave" style="display:none">حفظ وإرسال</button><button class="btn" id="recCancel">إلغاء</button></div></div></div>
@@ -94,6 +114,7 @@ html,body{height:100%;background:#0b1512;color:#eee;font-family:var(--tf)}
 <script src="content.js"></script>
 <script src="calc.js"></script>
 <script src="bgs.js"></script>
+<script src="themes.js"></script>
 <script src="remote.js"></script>
 <script src="miqat-tpl.js"></script>
 <script src="tpl.js"></script>

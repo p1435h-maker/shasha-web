@@ -1,7 +1,7 @@
 // شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
 // AboEliasEduApps-AEEA
 'use strict';
-const WEB_VER = '5';
+const WEB_VER = '6';
 const A = window.Android || null;
 const $ = id => document.getElementById(id);
 const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
@@ -16,10 +16,19 @@ const DEF = {
   loc: {name:'جدة', cc:'SA', lat:21.4858, lng:39.1925, method:'uq', asr:'1', adj:[0,0,0,0,0,0], auto:true, how:''},
   hAdj: 0, imsak: 10,
   tpl: 'rawdah', rw: {home:'بيتنا العامر', ann:'', nameFont:'', numFont:'', labelFont:'', verse:true, en:false},
-  fonts: {name:'Cairo', marquee:'Reem Kufi', date:'Cairo'},
+  // المظهر: الشكل الأساسي (t:قالب أو c لخلفياتي) + طريقة المعلومات + مظهر خاص لكل وقت ومناسبة
+  look: {base:'t:rawdah', info:'mine', per:{fajr:'', dhuhr:'', asr:'', maghrib:'', isha:'', ramadan:'', eid:'', friday:''}},
+  // العناصر: الخط '' = خط القالب، الحجم ٪، الإزاحة رأسيًا، المحاذاة
+  fonts: {name:'', marquee:'', date:'', rem:''},
+  el: {date:{scale:100, dy:0, al:'c'}, clock:{on:true, scale:100, dy:0, al:'c'}, next:{on:true, scale:100, dy:0, al:'c'}, rem:{scale:100, dy:0, al:'c'}, strip:{dy:0}},
+  // الأصوات: كل نغمة بتشغيلها ومستواها ومدتها أو تكرارها
+  tone: {beep:{on:true, vol:1, n:3}, takbeer:{on:true, vol:1}, toot:{on:true, vol:1, dur:1.5}, voice:{on:true, vol:1}, soft:{on:true, vol:0.35, every:20}, vr:{on:false, vol:1, every:10}, tick:{on:true, vol:0.6}, alarm:{on:true, vol:1, mins:3}},
+  pp: {fajr:{beep:true,takbeer:true,toot:true,voice:true,soft:true}, dhuhr:{beep:true,takbeer:true,toot:true,voice:true,soft:true}, asr:{beep:true,takbeer:true,toot:true,voice:true,soft:true}, maghrib:{beep:true,takbeer:true,toot:true,voice:true,soft:true}, isha:{beep:true,takbeer:true,toot:true,voice:true,soft:true}},
+  home: {kahf:true, friHour:true, ramCount:true, nightTimes:false, forecast:false, sleep:true},
+  guest: {on:false, text:'أهلًا وسهلًا بكم', mute:true},
   mode: 'far', orient: 'auto', rot: 0,
-  clock: {style:'flap', font:'Reem Kufi', sec:false, digits:'hindi', h24:false, ampm:false},
-  show: {date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, ringMode:'prev', ringBefore:60, mqSize:100},
+  clock: {style:'flap', font:'', sec:false, digits:'hindi', h24:false, ampm:false},
+  show: {date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, remStyle:'ring', ringMode:'prev', ringBefore:60, mqSize:100},
   iq: {fajr:25, dhuhr:20, asr:20, maghrib:10, isha:20}, iqSec:true,
   iqPulse: {sound:true, every:20, vol:0.35},
   jum: {iq:0, quiet:45},
@@ -36,13 +45,32 @@ const DEF = {
        rotate:30, sched:{}, occasion:true, friday:true, fridayPal:4, photos:[]},
   text: 'auto',
   timer: {h:0, m:10},
-  _ts: 0, _by: ''
+  _v: 0, _ts: 0, _by: ''
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 let cfg;
 function merge(d, s){ if(!s||typeof s!=='object'||Array.isArray(s)) return s===undefined?d:s; if(Array.isArray(d)) return Array.isArray(s)?s:d; const o={}; for(const k in d) o[k]=(k in s)?merge(d[k],s[k]):d[k]; for(const k in s) if(!(k in d)) o[k]=s[k]; return o; }
 function rawLoad(){ let s=null; try{ if(A&&A.load) s=A.load('cfg'); }catch(e){} if(!s){ try{ s=localStorage.getItem('shasha_cfg'); }catch(e){} } return s; }
-function loadCfg(){ try{ cfg=merge(clone(DEF), JSON.parse(rawLoad()||'{}')); }catch(e){ cfg=clone(DEF); } }
+function loadCfg(){ try{ const raw=JSON.parse(rawLoad()||'{}'); cfg=merge(clone(DEF), raw); if(Object.keys(raw).length) migrate(cfg); else cfg._v=6; }catch(e){ cfg=clone(DEF); cfg._v=6; } }
+// ترحيل الإعدادات القديمة إلى الترتيب الجديد دون فقد شيء
+function migrate(c){
+  if((c._v||0)>=6) return c;
+  c.look.base = c.tpl==='classic' ? 'c' : 't:'+(c.tpl||'rawdah');
+  if(c.tpl && c.tpl!=='classic') c.look.info='tpl';
+  if(c.rw){ if(c.rw.nameFont) c.fonts.name=c.rw.nameFont; if(c.rw.numFont) c.clock.font=c.rw.numFont; if(c.rw.labelFont) c.fonts.date=c.rw.labelFont; }
+  if(c.fonts.name==='Cairo') c.fonts.name=''; if(c.fonts.marquee==='Reem Kufi') c.fonts.marquee=''; if(c.fonts.date==='Cairo') c.fonts.date='';
+  if(c.clock.font==='Reem Kufi') c.clock.font='';
+  c.el.strip.scale=c.show.mqSize||100;
+  c.show.remStyle = c.show.ring ? 'ring' : 'text';
+  const s=c.snd||{}, T=c.tone;
+  T.beep.on=s.pre!==false; T.takbeer.on=s.takbeer!==false; T.toot.on=s.toot!==false; T.voice.on=s.voice!==false;
+  if(c.iqPulse){ T.soft.on=c.iqPulse.sound!==false; T.soft.vol=c.iqPulse.vol||.35; T.soft.every=c.iqPulse.every||20; }
+  if(c.vr){ T.vr.on=!!c.vr.on; T.vr.every=c.vr.every||10; }
+  if(s.on) for(const k in s.on) if(s.on[k]===false && c.pp[k]) for(const t in c.pp[k]) c.pp[k][t]=false;
+  const per=['fajr','dhuhr','dhuhr','asr','maghrib','isha']; // من خلفية لكل وقت (٦ فترات)
+  for(const i in (c.bg&&c.bg.sched)||{}){ const v=c.bg.sched[i]; if(v && v!=='fav' && per[i] && !c.look.per[per[i]]) c.look.per[per[i]]=v; }
+  c._v=6; return c;
+}
 function storeCfgLocal(){ const s=JSON.stringify(cfg); try{ localStorage.setItem('shasha_cfg', s); }catch(e){} try{ A&&A.store&&A.store('cfg', s); }catch(e){} }
 function saveCfg(){ cfg._ts=Date.now(); cfg._by=CLIENT; storeCfgLocal(); if(window.onCfgSaved) onCfgSaved(); }
 function kv(k, v){ // تخزين صغير دائم

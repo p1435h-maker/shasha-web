@@ -25,6 +25,32 @@ window.RemoteAct={
   pickAudio(cb){ readFile('audio/*', (d,f)=>{ if(f.size>1500000){ toast('الملف كبير — اختر ملفًا أقصر من دقيقة'); return; } toast('جارٍ الإرسال…'); upload(d,'aud').then(cb).catch(()=>toast('تعذّر الإرسال')); }); },
   pickImage(cb){ readFile('image/*', d=>{ toast('جارٍ تجهيز الصورة…'); compressImage(d, c=>{ if(!c){ toast('تعذّر قراءة الصورة'); return; } upload(c,'img').then(cb).catch(()=>toast('تعذّر الإرسال')); }); }); },
   record(label, cb){ openRecorder(label, cb); },
+  backup(){
+    toast('جارٍ تجهيز النسخة…');
+    const keys=[...new Set([...JSON.stringify(cfg).matchAll(/"m:([A-Za-z0-9]+)"/g)].map(m=>m[1]))];
+    Promise.all(keys.map(k=>Sync.get('/media/'+k).then(v=>[k,v]).catch(()=>[k,null]))).then(L=>{
+      const media={}; L.forEach(([k,v])=>{ if(v&&v.d) media[k]=v; });
+      const data={app:'shasha-miqati', ver:WEB_VER, date:new Date().toISOString(), cfg, media};
+      const b=new Blob([JSON.stringify(data)],{type:'application/json'}), a=document.createElement('a'), d=new Date();
+      a.href=URL.createObjectURL(b); a.download='ميقاتي-نسخة-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      const local=/"l:/.test(JSON.stringify(cfg));
+      toast('حُفظت النسخة في جوالك'+(local?' — الصور والأصوات المختارة من الشاشة نفسها لا تدخل النسخة':''), 5000);
+    });
+  },
+  restore(){
+    const fi=$('fileIn'); fi.value=''; fi.accept='.json,application/json';
+    fi.onchange=()=>{ const f=fi.files&&fi.files[0]; if(!f) return; const r=new FileReader();
+      r.onload=()=>{ let d=null; try{ d=JSON.parse(r.result); }catch(e){}
+        if(!d || d.app!=='shasha-miqati' || !d.cfg){ toast('هذا الملف ليس نسخة من شاشة ميقاتي'); return; }
+        if(!confirm('استبدال إعدادات الشاشة بما في النسخة؟')) return;
+        toast('جارٍ الاسترجاع…');
+        Promise.all(Object.entries(d.media||{}).map(([k,v])=>Sync.put('/media/'+k, v).then(()=>{ MEDIA[k]=v.d; }))).then(()=>{
+          const keepSnd=cfg.snd&&cfg.snd.vol; cfg=migrate(merge(clone(DEF), d.cfg)); saveCfg(); redrawSettings(); pvSend(); toast('تم الاسترجاع ✓'); })
+        .catch(()=>toast('تعذّر الاسترجاع — تحقق من الإنترنت'));
+      };
+      r.readAsText(f); };
+    fi.click();
+  },
   forget(){ try{ localStorage.removeItem('shasha_rid'); }catch(e){} location.replace(location.pathname); }
 };
 // المسجّل
@@ -51,10 +77,27 @@ $('recSave').onclick=()=>{ if(!recBlob) return; const r=new FileReader(); r.onlo
 
 // المزامنة
 let pushT=null;
-window.onCfgSaved=()=>{ if(!loaded) return; clearTimeout(pushT); pushT=setTimeout(()=>Sync.put('/cfg', cfg).catch(()=>toast('تعذّر الحفظ — تحقق من الإنترنت')), 400); };
+window.onCfgSaved=()=>{ if(!loaded) return; pvSend(); clearTimeout(pushT); pushT=setTimeout(()=>Sync.put('/cfg', cfg).catch(()=>toast('تعذّر الحفظ — تحقق من الإنترنت')), 400); };
+// المعاينة الحيّة: نسخة من الشاشة داخل إطار تتبع كل تعديل فورًا
+let pvReady=false, pvT=null;
+function pvSize(){
+  const bar=$('pvBar'), box=$('pvBox'), f=$('pvF'); if(!bar||!f) return;
+  const w=(lastPing&&lastPing.w)||800, h=(lastPing&&lastPing.h)||1280, land=w>h;
+  const H=land?Math.round(innerWidth*.36):Math.min(260,Math.round(innerHeight*.3)); document.body.style.setProperty('--pvH', (H+12)+'px');
+  const bh=H, bw=Math.round(bh*w/h); box.style.width=bw+'px'; box.style.height=bh+'px';
+  f.width=w; f.height=h; f.style.width=w+'px'; f.style.height=h+'px'; f.style.transform='scale('+(bh/h)+')';
+}
+function pvSend(){ clearTimeout(pvT); pvT=setTimeout(()=>{ const f=$('pvF'); if(!pvReady||!f||!f.contentWindow) return; try{ f.contentWindow.postMessage({type:'cfg', cfg:JSON.parse(JSON.stringify(cfg)), media:MEDIA}, '*'); }catch(e){} }, 150); }
+window.addEventListener('message', e=>{ if(e.data&&e.data.type==='ready'){ pvReady=true; pvSend(); } });
+function pvStart(){
+  const f=$('pvF'); if(!f) return; pvSize(); f.src='index.html?preview=1';
+  const off=kv('pvoff')==='1'; document.body.classList.toggle('pvOff', off); $('pvTog').textContent=off?'إظهار المعاينة':'إخفاء المعاينة';
+  $('pvTog').onclick=()=>{ const o=!document.body.classList.contains('pvOff'); document.body.classList.toggle('pvOff', o); kv('pvoff', o?'1':'0'); $('pvTog').textContent=o?'إظهار المعاينة':'إخفاء المعاينة'; };
+  addEventListener('resize', pvSize);
+}
 function loadThumbs(){
   const ks=[]; cfg.bg.photos.forEach(p=>{ if(p.id.startsWith('m:')) ks.push(p.id.slice(2)); });
-  ks.forEach(k=>{ if(MEDIA[k]) return; Sync.get('/media/'+k).then(m=>{ if(m&&m.d){ MEDIA[k]=m.d; if(document.querySelector('[data-gk="u"].on')) redrawSettings(); } }).catch(()=>{}); });
+  ks.forEach(k=>{ if(MEDIA[k]) return; Sync.get('/media/'+k).then(m=>{ if(m&&m.d){ MEDIA[k]=m.d; pvSend(); if(document.querySelector('[data-gk="u"].on')) redrawSettings(); } }).catch(()=>{}); });
 }
 function status(){
   const e=$('rStatus'); if(!e) return;
@@ -72,8 +115,8 @@ function remoteStart(){
   Sync.listen('/cfg', r=>{
     if(!r){ if(!loaded) $('coverTxt').textContent='لم أجد الشاشة. تأكد أن الشاشة متصلة بالإنترنت، أو امسح الرمز من جديد.'; return; }
     if(r._by===CLIENT) return;
-    if(!loaded || (r._ts||0)>(cfg._ts||0)){ cfg=merge(clone(DEF), r); loaded=true; $('cover').style.display='none'; loadThumbs(); redrawSettings(); }
+    if(!loaded || (r._ts||0)>(cfg._ts||0)){ const first=!loaded; cfg=migrate(merge(clone(DEF), r)); loaded=true; $('cover').style.display='none'; loadThumbs(); redrawSettings(); if(first) pvStart(); else pvSend(); }
   });
-  Sync.listen('/ping', p=>{ lastPing=p; status(); });
+  Sync.listen('/ping', p=>{ const sz=!lastPing||!p||lastPing.w!==p.w||lastPing.h!==p.h; lastPing=p; status(); if(sz) pvSize(); });
   setTimeout(()=>{ if(!loaded) $('coverTxt').textContent='الاتصال بطيء… تأكد من الإنترنت في جوالك.'; }, 12000);
 }

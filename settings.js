@@ -3,9 +3,10 @@
 (function(){
 const S=$('settings');
 const REMOTE=!!window.REMOTE_MODE;
-const TABS=[['times','المواقيت'],['iqama','الإقامة'],['sound','الأصوات'],['screen','الشاشة'],['bg','الخلفيات'],['dhikr','الأذكار'],['occ','المناسبات'],['night','الليل والنبضة']].concat(REMOTE?[['sys','الشاشة عن بعد']]:[['phone','الجوال'],['sys','التشغيل']]);
-let tab='times', galPal=0, galKind='p', reviewList=[];
+const TABS=[['look','المظهر'],['el','العناصر'],['times','المواقيت والإقامة'],['sound','الأصوات'],['dhikr','الأذكار'],['occ','المناسبات والبيت'],['night','الليل والنبضة'],['sys','الجوال والنظام']];
+let tab='look', galPal=0, galKind='p', reviewList=[], openPer='';
 const CHANGELOG=[
+  ['1.6','خمسة قوالب جديدة (البنفسجي الملكي، فيروز الغروب، سماء السحر، الموج البترولي، النعناع النهاري) ليصبح المجموع ١٥ قالبًا. والجمع بين أي قالب أو خلفياتي وبين معلوماتي أو معلومات القالب. ومظهر مستقل لكل صلاة ولرمضان والعيدين والجمعة بالاختيار من صور مصغّرة. والتحكم في كل عنصر (التاريخ والساعة والصلاة القادمة والمتبقي والشريط): الإظهار والخط بمعاينة والحجم والموضع والمحاذاة. والساعة الرملية للمتبقي. وصف لكل نغمة بتشغيلها ومستواها ومدتها وتجربتها، مع جدول الأصوات لكل صلاة ونغمتي المؤقت. ومعاينة حيّة للشاشة في الجوال. ونسخة احتياطية واسترجاع من الجوال. وتذكير سورة الكهف وآخر ساعة من الجمعة وعدّاد الإفطار، ومنتصف الليل والثلث الأخير وطقس اليوم في الشريط، وأذكار النوم بعد العشاء، ووضع الضيوف. إصلاح: تقطّع القوالب أثناء نبضة الألوان.'],
   ['1.5','عشرة قوالب جديدة للشاشة (الروضة، المحراب الأزرق، النبوي، القبة، الصحيفة، الكوثر، الأفق، السجيّة، الأندلس، السكون) بالعمودي والأفقي، مع الإقامة والجمعة ومواقيت الغد وتهنئة المناسبات. واختيار القالب بمعاينة حيّة، واسم المكان وعبارة الشريط، واختيار خط الأسماء وخط الأرقام وخط العناوين، وخط اسم الصلاة وشريط المواقيت والتاريخ في الكلاسيكي.'],
   ['1.4','إضافة نصوص خاصة (ذكر أو دعاء أو حديث أو آية) مع مصادرها وتعديلها وحذفها، ولصق مجموعة نصوص دفعة واحدة بصيغة «النص | المصدر» أو ملف JSON.'],
   ['1.3','التحكم الكامل من الجوال بربط QR ومزامنة في الاتجاهين، وتحديث الواجهة تلقائيًا من الإنترنت دون تثبيت جديد مع نسخة تعمل بلا إنترنت، والتدوير الداخلي للشاشة (عمودي وعرضي من داخل التطبيق)، ودائرة المتبقي بألوان الطيف، وشاشة الإقامة النابضة مع رنّة ناعمة، والتذكير الصوتي بالذكر بتسجيلك من الجوال، وتسجيل التكبيرات و«قد قامت الصلاة» من الجوال، ومواقيت الغد في الشريط بعد العشاء، وشاشة واحدة للذكر والدعاء والحديث بمدة وتكرار بالثواني، وخيار إخفاء الحديث من الشاشة الرئيسية، وخيار تكبير شريط المواقيت. إصلاح: خيار إظهار المتبقي قبل الأذان.'],
@@ -19,7 +20,7 @@ const isPhoto=id=>/^[uwml]:/.test(id||'');
 // الأفعال: في الشاشة تُنفّذ مباشرة، وفي الجوال تُرسل للشاشة
 const LocalAct={
   locate:()=>locate(false),
-  test:a=>{ ac(); if(a==='beep'){ SND.beep(); setTimeout(SND.beep,1000); setTimeout(SND.beep,2000); } else if(a==='takbeer'){ cfg.snd.takbeerFile?playFile(cfg.snd.takbeerFile, SND.chime):SND.chime(); } else if(a==='iqama'){ SND.toot(); if(cfg.snd.voiceFile) setTimeout(()=>playFile(cfg.snd.voiceFile),1700); } else if(a==='soft') SND.soft(); else playFile(a); },
+  test:a=>testTone(a),
   pulse:()=>{ closeSettings(); setTimeout(pulse,300); },
   preview:()=>{ closeSettings(); let i=0; const L=cfg.bg.fav.slice(0,12); const iv=setInterval(()=>{ if(i>=L.length){ clearInterval(iv); previewBg=null; applyBg(true); return; } previewBg=L[i++]; previewUntil=Date.now()+3000; applyBg(true); }, 2500); },
   vr:()=>playVR(),
@@ -59,52 +60,75 @@ function fileRow(key, label){
   const f=cfg.snd[key];
   return `<div class="row"><div>${label}<span class="d">${f?(f.startsWith('m:')?'تسجيل من الجوال ✓':'ملف مختار ✓'):'لم يُختر بعد'}</span></div><div>${ACT.record?`<button class="btn" data-rec="${key}">🎙 تسجيل</button> `:''}<button class="btn" data-pick="${key}">اختيار ملف</button> ${f?`<button class="btn r" data-clr="${key}">حذف</button>`:''}</div></div>`;
 }
+const FONTS=['Amiri','IBM Plex Sans Arabic','Cairo','Reem Kufi','El Messiri','Alexandria','Changa','Lalezar','Aref Ruqaa','Rakkas','Marhey','Outfit','Orbitron'];
+// قائمة خطوط منسدلة ومعاينة بجانبها
+function fontSel(p, label, sample){ const v=get(p)||''; return `<div class="row"><div>${label}</div><div class="fpick"><span class="fpv" data-fpv="${p}" style="font-family:${v?"'"+v+"'":'inherit'}">${sample}</span><select data-font="${p}"><option value="">خط القالب</option>${FONTS.map(f=>`<option value="${f}" ${v===f?'selected':''} style="font-family:'${f}'">${f}</option>`).join('')}</select></div></div>`; }
+const dim=(on,html)=>on?html:`<div class="dim">${html}</div>`;
+// حجم وموضع ومحاذاة عنصر
+function elCtl(k, noAlign){ return stp('el.'+k+'.scale','الحجم',60,k==='strip'?220:150,10,'٪') + stp('el.'+k+'.dy','الموضع (أعلى − / أسفل +)',-80,80,5,'') + (noAlign?'':`<div class="row"><div>المحاذاة</div>${chips('el.'+k+'.al',[['r','يمين'],['c','وسط'],['l','يسار']])}</div>`); }
+const TONES=[['beep','بيبات قبل الأذان','n','عدد البيبات',1,5,1,''],['takbeer','التكبيرات عند دخول الوقت'],['toot','صوت الإقامة الطويل (طوط)','dur','المدة',0.5,4,0.5,'ث'],['voice','«قد قامت الصلاة»'],['soft','الرنّة الناعمة في شاشة الإقامة','every','تتكرر كل',5,120,5,'ث'],['vr','التذكير الصوتي بالذكر','every','كل',1,120,1,'د'],['tick','صوت عجلات المؤقت'],['alarm','نغمة انتهاء المؤقت','mins','تستمر',0.5,10,0.5,'د']];
+function toneRow([k,label,pk,pl,mn,mx,st,u]){ const t=cfg.tone[k]||{};
+  return `<div class="tone"><div class="row" style="border:none"><div><b>${label}</b></div><div style="display:flex;gap:8px;align-items:center"><button class="btn" data-test="${k}" aria-label="تجربة ${label}">▶ تجربة</button><label class="sw"><input type="checkbox" data-sw="tone.${k}.on" ${t.on!==false?'checked':''}><span></span></label></div></div>`
+   + dim(t.on!==false, `<div class="row" style="border:none;min-height:36px"><div>المستوى</div><input type="range" min="0.05" max="1" step="0.05" value="${t.vol??1}" data-vol="tone.${k}.vol" style="width:55%" aria-label="مستوى ${label}"></div>` + (pk?stp('tone.'+k+'.'+pk, pl, mn, mx, st, u):'')) + `</div>`; }
+function ppTable(){ const C=[['beep','بيبات'],['takbeer','تكبير'],['toot','طوط'],['voice','قد قامت'],['soft','رنّة']];
+  return `<table class="pp"><tr><th></th>${C.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${['fajr','dhuhr','asr','maghrib','isha'].map((k,i)=>`<tr><th>${PN[[0,2,3,4,5][i]]}</th>${C.map(([t])=>`<td><button data-pp="${k}.${t}" class="${cfg.pp[k][t]!==false?'on':''}" aria-pressed="${cfg.pp[k][t]!==false}">${cfg.pp[k][t]!==false?'✓':'—'}</button></td>`).join('')}</tr>`).join('')}</table>`; }
+function perRows(){ const P=cfg.look.per;
+  return Object.keys(LOOK_LBL).map(k=>`<div class="row"><div>${LOOK_LBL[k]}<span class="d">${esc(lookName(P[k]||''))}</span></div><button class="btn ${openPer===k?'p':''}" data-per="${k}">${openPer===k?'إغلاق':'تغيير'}</button></div>${openPer===k?lookCardsHTML(k):''}`).join(''); }
 function body(){
   const c=cfg;
+  if(tab==='look'){
+    const usesTpl = c.look.base.startsWith('t:') || Object.values(c.look.per).some(v=>v&&v.startsWith('t:'));
+    const usesMine = c.look.base==='c' || Object.values(c.look.per).some(v=>v&&!v.startsWith('t:'));
+    return sec('طريقة عرض المعلومات', chips('look.info',[['mine','معلوماتي'],['tpl','معلومات القالب الكاملة']]) + `<div class="row"><div><span class="d">${c.look.info==='mine'?'التاريخ المتناوب والساعة والصلاة القادمة والمتبقي وشريط المواقيت، بألوان القالب المختار وزخرفته وخطوطه.':'تخطيط القالب كما صُمم: جدول الصلوات الخمس مع الإقامة والشروق والضحى.'}</span></div></div>`)
+      + sec('الشكل الأساسي', `<div class="row"><div><span class="d">اختر قالبًا حديثًا أو «قوالبي وخلفياتي». المعاينة تتبع طريقة عرض المعلومات أعلاه.</span></div></div>` + lookCardsHTML('base'))
+      + sec('مظهر كل وقت ومناسبة', `<div class="row"><div><span class="d">اختياري: قالب أو خلفية خاصة لكل صلاة ولرمضان والعيدين والجمعة. «كالأساسي» يعني الشكل الأساسي.</span></div></div>` + perRows())
+      + (usesTpl || c.look.info==='tpl' ? sec('بيانات القالب', `<div class="row"><div>اسم المكان<span class="d">يظهر في رأس القالب</span></div><input type="text" data-txt="rw.home" value="${esc(c.rw.home||'')}" style="width:50%"></div><div class="row"><div>عبارة الشريط<span class="d">تحلّ محلها تهنئة المناسبة إن وُجدت</span></div><input type="text" data-txt="rw.ann" value="${esc(c.rw.ann||'')}" placeholder="حافظوا على الصلوات والصلاة الوسطى" style="width:50%"></div>` + sw('rw.verse','آية أو ذكر قصير في القالب','يتغيّر كل ٥ دقائق') + sw('rw.en','الأسماء الإنجليزية الصغيرة','في القوالب التي تدعمها')) : '')
+      + (usesMine ? bgBody() + sec('لون الكتابة على خلفياتي', chips('text',[['auto','تلقائي حسب الخلفية'],['light','فاتح'],['dark','داكن']])) : sec('خلفياتي', `<div class="row"><div><span class="d">تظهر إعدادات خلفياتك الإسلامية وصورك عند اختيار «قوالبي وخلفياتي» أساسًا أو لوقت من الأوقات.</span></div></div>`));
+  }
+  if(tab==='el'){
+    const rw=c.show.rem==='within', rs=c.show.remStyle||'text';
+    return sec('الشاشة', chips('mode',[['far','القراءة من بعيد'],['normal','عادي']]) + `<div class="row"><div>تدوير الشاشة<span class="d">يدير التطبيق نفسه، ويعمل على أي جهاز</span></div></div>` + chips('rot',[['0','بلا تدوير'],['90','٩٠°'],['270','٢٧٠°'],['180','١٨٠°']]) + sel('orient','طلب الاتجاه من الجهاز',[['auto','تلقائي'],['portrait','عمودي'],['landscape','عرضي']],'إن لم يستجب الجهاز استخدم التدوير أعلاه')
+        + `<div class="row"><div><span class="d">الحجم والموضع والمحاذاة تعمل في «معلوماتي». في «معلومات القالب» تعمل الخطوط فقط.</span></div></div>`)
+      + sec('التاريخ', sw('show.date','إظهار','الهجري والميلادي بالتناوب مع اسم اليوم') + dim(c.show.date, fontSel('fonts.date','الخط','الجمعة ٩ رجب') + elCtl('date')))
+      + sec('الساعة', sw('el.clock.on','إظهار') + dim(c.el.clock.on!==false, chips('clock.style',[['flap','لوحة المطار'],['font','خط'],['digital','رقمي'],['analog','عقارب']]) + fontSel('clock.font','الخط', dg('12:45')) + chips('clock.digits',[['hindi','أرقام هندية ١٢٣'],['arabic','أرقام عربية 123']]) + sw('clock.sec','إظهار الثواني') + sw('clock.h24','نظام ٢٤ ساعة') + sw('clock.ampm','إظهار ص / م') + elCtl('clock')))
+      + sec('الصلاة القادمة', sw('el.next.on','إظهار','اسم الصلاة القادمة ووقتها') + dim(c.el.next.on!==false, fontSel('fonts.name','الخط','العصر') + elCtl('next')) + sw('show.prayerBox','مستطيل حول الصلاة والمتبقي'))
+      + sec('المتبقي', chips('show.rem',[['always','يظهر دائمًا'],['within','قبل الأذان فقط'],['never','لا يظهر']]) + dim(rw, stp('show.remWithin','قبل الأذان بـ',5,180,5,'د'))
+        + dim(c.show.rem!=='never', chips('show.remStyle',[['text','أرقام'],['ring','دائرة الطيف'],['glass','ساعة رملية']]) + dim(rs!=='text', chips('show.ringMode',[['prev','تبدأ من الأذان السابق'],['before','تبدأ قبل الأذان بمدة']]) + dim(c.show.ringMode==='before', stp('show.ringBefore','مدة البداية',10,240,10,'د'))) + fontSel('fonts.rem','الخط', dg('1:19')) + elCtl('rem')))
+      + sec('شريط المواقيت', sw('show.marquee','إظهار') + dim(c.show.marquee, fontSel('fonts.marquee','الخط','الفجر '+dg('5:33')) + elCtl('strip', true)))
+      + sec('عناصر أخرى', sw('show.temp','درجة الحرارة') + sw('show.banner','سطر المناسبة ومعلومات البيت'));
+  }
   if(tab==='times') return sec('الموقع', `<div class="row"><div>${esc(c.loc.name||'')}<span class="d">${dg(c.loc.lat.toFixed(3))}، ${dg(c.loc.lng.toFixed(3))}${c.loc.how?' — '+({gps:'عبر GPS',net:'عبر الشبكة',ip:'عبر الإنترنت'}[c.loc.how]||''):' — يدوي'}</span></div><button class="btn p" id="locBtn">تحديد الموقع ${REMOTE?'من الشاشة':'من جديد'}</button></div>
       <div class="row"><input type="text" id="cityQ" placeholder="ابحث باسم المدينة، مثل: جدة" style="flex:1"></div><div id="cityRes"></div>`)
-    + sec('طريقة الحساب', sel('loc.method','الطريقة',Object.entries(PrayerCalc.METHODS).map(([k,m])=>[k,m.name]),'أم القرى هي المعتمدة في السعودية، والعشاء بعد المغرب بساعة ونصف وبساعتين في رمضان') + sel('loc.asr','العصر',[['1','الجمهور'],['2','الحنفي']]))
-    + sec('تعديل المواقيت بالدقائق', PN.map((n,k)=>stp('loc.adj.'+k, n, -30, 30, 1, '±')).join(''))
-    + sec('التاريخ', stp('hAdj','تعديل التاريخ الهجري',-2,2,1,'يوم','إذا اختلف بدء الشهر عن الرؤية') + stp('imsak','الإمساك قبل الفجر',0,30,1,'د','يظهر في رمضان'));
-  if(tab==='iqama') return sec('الإقامة بعد الأذان', ['fajr','dhuhr','asr','maghrib','isha'].map((k,i)=>stp('iq.'+k, PN[[0,2,3,4,5][i]], 0, 60, 1, 'د')).join('') + sw('iqSec','ثواني في عدّ الإقامة','العدّ للإقامة قصير فتظهر الثواني'))
-    + sec('شاشة الإقامة النابضة', `<div class="row"><div>تظهر من الإقامة حتى نهاية مدة الصلاة: «أُقيمت صلاة» واسم الصلاة والساعة</div></div>` + stp('prayMin','مدتها',0,30,1,'د') + sw('iqPulse.sound','رنّة ناعمة') + stp('iqPulse.every','تتكرر كل',5,120,5,'ث') + `<div class="row"><div>مستوى الرنّة</div><input type="range" min="0.05" max="1" step="0.05" value="${c.iqPulse.vol}" id="qvR" style="width:45%"><button class="btn" data-test="soft">تجربة</button></div>`)
+    + sec('طريقة الحساب', sel('loc.method','الطريقة',Object.entries(PrayerCalc.METHODS).map(([k,m])=>[k,m.name]),'أم القرى هي المعتمدة في السعودية، والعشاء بعد المغرب بساعة ونصف وبساعتين في رمضان') + sel('loc.asr','العصر',[['1','الجمهور'],['2','الحنفي']]) + stp('hAdj','تعديل التاريخ الهجري',-2,2,1,'يوم','إذا اختلف بدء الشهر عن الرؤية'))
+    + sec('الإقامة بعد الأذان', ['fajr','dhuhr','asr','maghrib','isha'].map((k,i)=>stp('iq.'+k, PN[[0,2,3,4,5][i]], 0, 60, 1, 'د')).join('') + sw('iqSec','ثواني في عدّ الإقامة'))
     + sec('صلاة الجمعة', stp('jum.iq','الإقامة بعد الأذان',0,90,5,'د','صفر = بلا عدّ تنازلي (وقت الخطبة)') + stp('jum.quiet','مدة الشاشة الهادئة',10,90,5,'د'))
-    + sec('الأذان وما بعد الصلاة', stp('adhanScr','مدة شاشة الأذان',1,10,1,'د') + stp('afterMin','أذكار بعد الصلاة',0,15,1,'د','صفر = لا تظهر') + sw('show.sunrise','إظهار الشروق في القادم والشريط'));
-  if(tab==='sound') return sec('أصوات الأذان', sw('snd.pre','بيبات قبل الأذان','بيب بيب بيب في آخر ٣ ثوانٍ') + sw('snd.takbeer','التكبيرات عند دخول الوقت', c.snd.takbeerFile?'':'إلى أن تختار تسجيلًا يعمل جرس هادئ') + fileRow('takbeerFile','تسجيل التكبيرات') + `<div class="row"><button class="btn" data-test="beep">تجربة البيبات</button><button class="btn" data-test="takbeer">تجربة التكبيرات</button></div>`)
-    + sec('أصوات الإقامة', sw('snd.toot','صوت طويل (طوط)') + sw('snd.voice','«قد قامت الصلاة»') + fileRow('voiceFile','تسجيل «قد قامت الصلاة»') + `<div class="row"><button class="btn" data-test="iqama">تجربة</button></div>`)
-    + sec('لكل صلاة', `<div class="chips">${['fajr','dhuhr','asr','maghrib','isha'].map((k,i)=>`<button data-tog="snd.on.${k}" class="${c.snd.on[k]!==false?'on':''}">${PN[[0,2,3,4,5][i]]}</button>`).join('')}</div><div class="row"><div>الصلوات المطفأة لا يصدر لها أي صوت</div></div>`)
-    + sec('مستوى الصوت العام', `<div class="row"><input type="range" min="0.1" max="1" step="0.05" value="${c.snd.vol}" id="volR" style="flex:1"></div>`);
-  if(tab==='screen') return sec('القالب', (window.tplCardsHTML?tplCardsHTML():'') + (c.tpl!=='classic' ? `<div class="row"><div>اسم المكان<span class="d">يظهر في رأس القالب</span></div><input type="text" data-txt="rw.home" value="${esc(c.rw.home||'')}" style="width:50%"></div><div class="row"><div>عبارة الشريط<span class="d">تظهر في القوالب التي فيها شريط، وتحلّ محلها تهنئة المناسبة إن وُجدت</span></div><input type="text" data-txt="rw.ann" value="${esc(c.rw.ann||'')}" placeholder="حافظوا على الصلوات والصلاة الوسطى" style="width:50%"></div>` + sw('rw.verse','آية أو ذكر قصير في القالب','يتغيّر كل ٥ دقائق') + sw('rw.en','الأسماء الإنجليزية الصغيرة','في القوالب التي تدعمها') + fontPick('rw.nameFont','خط أسماء الصلوات والأيام') + fontPick('rw.numFont','خط الأرقام والساعة') + fontPick('rw.labelFont','خط العناوين والتاريخ') : fontPick('fonts.name','خط اسم الصلاة') + fontPick('fonts.marquee','خط شريط المواقيت') + fontPick('fonts.date','خط التاريخ')))
-    + sec('الاتجاه', `<div class="row"><div>تدوير الشاشة<span class="d">يدير التطبيق نفسه، ويعمل على أي جهاز</span></div></div>` + chips('rot',[['0','بلا تدوير'],['90','٩٠°'],['270','٢٧٠°'],['180','١٨٠°']]) + sel('orient','طلب الاتجاه من الجهاز',[['auto','تلقائي'],['portrait','عمودي'],['landscape','عرضي']],'إن لم يستجب الجهاز استخدم التدوير أعلاه'))
-    + sec('طريقة العرض', chips('mode',[['far','القراءة من بعيد'],['normal','عادي']]))
-    + sec('شكل الساعة', chips('clock.style',[['flap','لوحة المطار'],['font','خط'],['digital','رقمي'],['analog','عقارب']])
-      + `<div style="margin-top:10px" class="chips">${['Reem Kufi','Cairo','Amiri','Lalezar','Aref Ruqaa','El Messiri','Rakkas','Marhey','Changa','Alexandria'].map(f=>`<button data-ch="clock.font" data-v="${f}" class="${c.clock.font===f?'on':''}" style="font-family:'${f}';font-size:20px">${dg('12:45')}</button>`).join('')}</div>`
-      + chips('clock.digits',[['hindi','أرقام هندية ١٢٣'],['arabic','أرقام عربية 123']]) + sw('clock.sec','إظهار الثواني') + sw('clock.h24','نظام ٢٤ ساعة') + sw('clock.ampm','إظهار ص / م'))
-    + sec('المتبقي', chips('show.rem',[['always','يظهر دائمًا'],['within','قبل الأذان فقط'],['never','لا يظهر']]) + stp('show.remWithin','قبل الأذان بـ',5,180,5,'د','تعديل المدة يختار «قبل الأذان فقط»')
-      + sw('show.ring','دائرة متناقصة بألوان الطيف') + chips('show.ringMode',[['prev','تبدأ من الأذان السابق'],['before','تبدأ قبل الأذان بمدة']]) + stp('show.ringBefore','مدة الدائرة',10,240,10,'د'))
-    + sec('العناصر', sw('show.date','التاريخ') + sw('show.temp','درجة الحرارة') + sw('show.marquee','شريط المواقيت') + stp('show.mqSize','حجم الشريط',60,220,10,'٪') + sw('show.banner','سطر المناسبة والتذكير') + sw('show.hadith','الحديث في الشاشة الرئيسية','إذا أُطفئ يظهر الحديث مع شاشة الذكر فقط') + sw('show.prayerBox','مستطيل حول الصلاة والمتبقي'))
-    + sec('لون الكتابة', chips('text',[['auto','تلقائي حسب الخلفية'],['light','فاتح'],['dark','داكن']]));
-  if(tab==='bg') return bgBody();
-  if(tab==='dhikr') return sec('شاشة الذكر والدعاء والحديث', sw('dhikr.on','تشغيل') + stp('dhikr.durS','مدة الظهور',5,120,5,'ث') + stp('dhikr.everyS','تظهر كل',20,1800,10,'mmss','مثال: ١٥ ثانية كل دقيقة') + `<div class="row"><button class="btn" data-cmd="dhikr">${REMOTE?'أظهرها الآن على الشاشة':'تجربة'}</button></div>`)
-    + sec('التذكير الصوتي', sw('vr.on','تشغيل','يقول «اذكر الله»، «صلِّ على النبي ﷺ»… بالتناوب') + stp('vr.every','كل',1,120,1,'د') + vrList() + `<div class="row">${ACT.record?'<button class="btn p" data-vradd="rec">🎙 تسجيل جديد</button>':''}<button class="btn" data-vradd="file">إضافة ملف</button><button class="btn" data-cmd="vr">تشغيل الآن</button></div>` + sw('vr.tts','النطق الآلي احتياطًا','إن وُجد صوت عربي في الشاشة ولم توجد تسجيلات'))
-    + sec('الحديث في الشاشة الرئيسية', sw('show.hadith','إظهاره') + stp('had.every','يتبدل كل',15,180,5,'ث'))
+    + sec('الشاشات حول الصلاة', stp('adhanScr','مدة شاشة الأذان',1,10,1,'د') + stp('prayMin','شاشة الإقامة النابضة',0,30,1,'د','«أُقيمت صلاة» واسم الصلاة والساعة') + stp('afterMin','أذكار بعد الصلاة',0,15,1,'د','صفر = لا تظهر') + sw('show.sunrise','إظهار الشروق في القادم والشريط') + stp('imsak','الإمساك قبل الفجر',0,30,1,'د','في رمضان'))
+    + sec('تعديل المواقيت بالدقائق', PN.map((n,k)=>stp('loc.adj.'+k, n, -30, 30, 1, '±')).join(''));
+  if(tab==='sound') return sec('مستوى الصوت العام', `<div class="row"><input type="range" min="0.1" max="1" step="0.05" value="${c.snd.vol}" id="volR" style="flex:1" aria-label="مستوى الصوت العام"></div>` + (c.guest&&c.guest.on&&c.guest.mute?'<div class="row"><div><span class="d">وضع الضيوف مفعّل: الأصوات مكتومة</span></div></div>':''))
+    + sec('النغمات', TONES.map(toneRow).join(''))
+    + sec('التسجيلات', fileRow('takbeerFile','تسجيل التكبيرات') + fileRow('voiceFile','تسجيل «قد قامت الصلاة»'))
+    + sec('تسجيلات التذكير الصوتي', vrList() + `<div class="row">${ACT.record?'<button class="btn p" data-vradd="rec">🎙 تسجيل جديد</button>':''}<button class="btn" data-vradd="file">إضافة ملف</button></div>` + sw('vr.tts','النطق الآلي احتياطًا','إن وُجد صوت عربي في الشاشة ولم توجد تسجيلات'))
+    + sec('الأصوات لكل صلاة', `<div class="row"><div><span class="d">اضغط لتشغيل النغمة أو إيقافها في صلاة بعينها</span></div></div>` + ppTable());
+  if(tab==='dhikr') return sec('شاشة الذكر والدعاء والحديث', sw('dhikr.on','تشغيل') + stp('dhikr.durS','مدة الظهور',5,120,5,'ث') + stp('dhikr.everyS','تظهر كل',20,1800,10,'mmss','مثال: ١٥ ثانية كل دقيقة') + sw('home.sleep','أذكار النوم بعد العشاء','وأذكار الصباح بعد الفجر والمساء بعد العصر تلقائيًا') + `<div class="row"><button class="btn" data-cmd="dhikr">${REMOTE?'أظهرها الآن على الشاشة':'تجربة'}</button></div>`)
+    + sec('الحديث في الشاشة الرئيسية', sw('show.hadith','إظهاره','إذا أُطفئ يظهر الحديث مع شاشة الذكر فقط') + dim(c.show.hadith, stp('had.every','يتبدل كل',15,180,5,'ث')))
     + sec('نصوصي', customBody())
     + sec('النصوص الجاهزة', `<div class="row"><div>النصوص مختارة من «حصن المسلم» مع مصادرها. أطفئ ما لا تريد ظهوره.</div></div>` + txtList());
-  if(tab==='occ') return sec('التهاني', sw('occ.ramadan','رمضان','الإمساك والإفطار وخلفية رمضان والتهنئة') + sw('occ.eid','عيد الفطر وعيد الأضحى') + stp('occ.greetEvery','التهنئة كل كم ظهور لشاشة الذكر',1,6,1,''))
-    + sec('التذكير بالصيام', `<div class="row"><div>يظهر من مغرب اليوم السابق حتى الفجر</div></div>` + sw('occ.fasting.arafah','يوم عرفة') + sw('occ.fasting.tasua','تاسوعاء') + sw('occ.fasting.ashura','عاشوراء') + sw('occ.fasting.d11','الحادي عشر من محرم') + sw('occ.fasting.monthu','الاثنين والخميس') + sw('occ.fasting.white','الأيام البيض') + sw('occ.fasting.shawwal','ست من شوال'));
-  if(tab==='night') return sec('الوضع الليلي', sw('night.on','تشغيل','شاشة سوداء بساعة خافتة ووقت الفجر') + stp('night.after','يبدأ بعد العشاء بـ',0,300,15,'د') + stp('night.before','ينتهي قبل الفجر بـ',0,120,5,'د') + `<div class="row"><div>إضاءة الشاشة ليلًا</div><input type="range" min="0.01" max="0.5" step="0.01" value="${c.night.dim}" id="dimR" style="width:50%"></div>`)
-    + sec('نبضة الألوان', sw('pulse.on','تشغيل') + stp('pulse.every','كل',1,120,1,'د') + stp('pulse.count','عدد النبضات معًا',1,6,1,'') + chips('pulse.pal',[['rainbow','ألوان الطيف'],['gold','ذهبي وأخضر'],['soft','هادئة'],['occasion','حسب المناسبة']]) + `<div class="row"><button class="btn" data-cmd="pulse">تجربة</button></div>`);
-  if(tab==='phone') return sec('التحكم من الجوال', `<div style="text-align:center;padding:10px"><div class="qrBox" id="qrBox"></div><div style="margin-top:10px;font-size:15px;color:#cde">امسح الرمز بكاميرا جوالك، فتفتح صفحة التحكم بهذه الشاشة. أضفها إلى الشاشة الرئيسية في جوالك لتفتحها متى شئت.</div><div style="margin-top:8px;font-size:11px;color:#8fb;direction:ltr;word-break:break-all">${esc(window.remoteLink?remoteLink():'')}</div></div>`)
-    + sec('الأمان', `<div class="row"><div>إلغاء ربط كل الأجوال<span class="d">يغيّر الرمز السري، فيُفصل كل جوال مربوط، وتربط من جديد بمسح الرمز</span></div><button class="btn r" id="unlinkBtn">إلغاء الربط</button></div>`);
+  if(tab==='occ') return sec('التهاني', sw('occ.ramadan','رمضان','الإمساك والإفطار والتهنئة') + sw('occ.eid','عيد الفطر وعيد الأضحى') + stp('occ.greetEvery','التهنئة كل كم ظهور لشاشة الذكر',1,6,1,'') + sw('bg.occasion','خلفيات المناسبات في خلفياتي') + sw('bg.friday','لون مميز يوم الجمعة في خلفياتي'))
+    + sec('التذكير بالصيام', `<div class="row"><div>يظهر من مغرب اليوم السابق حتى الفجر</div></div>` + sw('occ.fasting.arafah','يوم عرفة') + sw('occ.fasting.tasua','تاسوعاء') + sw('occ.fasting.ashura','عاشوراء') + sw('occ.fasting.d11','الحادي عشر من محرم') + sw('occ.fasting.monthu','الاثنين والخميس') + sw('occ.fasting.white','الأيام البيض') + sw('occ.fasting.shawwal','ست من شوال'))
+    + sec('معلومات البيت', sw('home.kahf','تذكير بقراءة سورة الكهف','يوم الجمعة قبل العصر') + sw('home.friHour','آخر ساعة من الجمعة','عدّ تنازلي قبل المغرب') + sw('home.ramCount','عدّاد الإفطار في رمضان') + sw('home.nightTimes','منتصف الليل والثلث الأخير','في شريط المواقيت') + sw('home.forecast','طقس اليوم','العظمى والصغرى واحتمال المطر في الشريط'))
+    + sec('وضع الضيوف', sw('guest.on','تشغيل','عبارة ترحيب في سطر المناسبة') + dim(c.guest.on, `<div class="row"><div>عبارة الترحيب</div><input type="text" data-txt="guest.text" value="${esc(c.guest.text||'')}" style="width:55%"></div>` + sw('guest.mute','كتم كل الأصوات أثناءه')));
+  if(tab==='night') return sec('الوضع الليلي', sw('night.on','تشغيل','شاشة سوداء بساعة خافتة ووقت الفجر') + dim(c.night.on, stp('night.after','يبدأ بعد العشاء بـ',0,300,15,'د') + stp('night.before','ينتهي قبل الفجر بـ',0,120,5,'د') + `<div class="row"><div>إضاءة الشاشة ليلًا</div><input type="range" min="0.01" max="0.5" step="0.01" value="${c.night.dim}" id="dimR" style="width:50%" aria-label="إضاءة الشاشة ليلًا"></div>`))
+    + sec('نبضة الألوان', sw('pulse.on','تشغيل') + dim(c.pulse.on, stp('pulse.every','كل',1,120,1,'د') + stp('pulse.count','عدد النبضات معًا',1,6,1,'') + chips('pulse.pal',[['rainbow','ألوان الطيف'],['gold','ذهبي وأخضر'],['soft','هادئة'],['occasion','حسب المناسبة']])) + `<div class="row"><button class="btn" data-cmd="pulse">تجربة</button></div>`);
   if(tab==='sys'){
-    if(REMOTE) return sec('الشاشة', `<div class="row"><div>إعادة تحميل الشاشة<span class="d">لأخذ آخر تحديث للواجهة فورًا</span></div><button class="btn" data-cmd="reload">إعادة تحميل</button></div><div class="row"><div>معاينة الخلفيات المفضلة على الشاشة</div><button class="btn" data-cmd="preview">معاينة</button></div>`)
-      + sec('سجل التحديثات', CHANGELOG.map(([v,t])=>`<div class="row"><div><b>${dg(v)}</b><span class="d" style="font-size:14px;color:#cde">${t}</span></div></div>`).join(''))
-      + sec('هذا الجوال', `<div class="row"><div>فصل هذا الجوال عن الشاشة</div><button class="btn r" id="forgetBtn">فصل</button></div>`);
+    const log=sec('سجل التحديثات', CHANGELOG.map(([v,t])=>`<div class="row"><div><b>${dg(v)}</b><span class="d" style="font-size:14px;color:#cde">${t}</span></div></div>`).join(''));
+    if(REMOTE) return sec('نسخة احتياطية', `<div class="row"><div>حفظ نسخة في جوالك<span class="d">الإعدادات والقوالب المختارة وخلفياتك وتسجيلاتك وأذكارك ونصوصك في ملف واحد</span></div><button class="btn p" id="bkSave">حفظ</button></div><div class="row"><div>استرجاع من ملف<span class="d">يستبدل إعدادات الشاشة الحالية بما في الملف</span></div><button class="btn" id="bkLoad">استرجاع</button></div>`)
+      + sec('الشاشة', `<div class="row"><div>إعادة تحميل الشاشة<span class="d">لأخذ آخر تحديث للواجهة فورًا</span></div><button class="btn" data-cmd="reload">إعادة تحميل</button></div><div class="row"><div>معاينة الخلفيات المفضلة على الشاشة</div><button class="btn" data-cmd="preview">معاينة</button></div>`)
+      + log + sec('هذا الجوال', `<div class="row"><div>فصل هذا الجوال عن الشاشة</div><button class="btn r" id="forgetBtn">فصل</button></div>`);
     const can=A&&A.canAutostart?A.canAutostart():false;
-    return sec('التشغيل التلقائي', `<div class="row"><div>بعد إعادة تشغيل الجهاز<span class="d">الأفضل اختيار «شاشة ميقاتي» في إعداد «تطبيق بدء التشغيل» بالجهاز. وهذا الإذن احتياط إضافي.</span></div><button class="btn ${can?'':'p'}" id="autoBtn">${can?'مفعّل ✓':'السماح'}</button></div><div class="row"><div>إعدادات الجهاز</div><button class="btn" id="sysBtn">فتح</button></div>`)
+    return sec('التحكم من الجوال', `<div style="text-align:center;padding:10px"><div class="qrBox" id="qrBox"></div><div style="margin-top:10px;font-size:15px;color:#cde">امسح الرمز بكاميرا جوالك، فتفتح صفحة التحكم بهذه الشاشة مع معاينة حيّة لها. ومنها تحفظ نسخة احتياطية في جوالك.</div><div style="margin-top:8px;font-size:11px;color:#8fb;direction:ltr;word-break:break-all">${esc(window.remoteLink?remoteLink():'')}</div></div><div class="row"><div>إلغاء ربط كل الأجوال<span class="d">يغيّر الرمز السري، فيُفصل كل جوال مربوط</span></div><button class="btn r" id="unlinkBtn">إلغاء الربط</button></div>`)
+    + sec('التشغيل التلقائي', `<div class="row"><div>بعد إعادة تشغيل الجهاز<span class="d">الأفضل اختيار «شاشة ميقاتي» في إعداد «تطبيق بدء التشغيل» بالجهاز. وهذا الإذن احتياط إضافي.</span></div><button class="btn ${can?'':'p'}" id="autoBtn">${can?'مفعّل ✓':'السماح'}</button></div><div class="row"><div>إعدادات الجهاز</div><button class="btn" id="sysBtn">فتح</button></div>`)
     + sec('التحديث', `<div class="row"><div>إصدار الواجهة ${dg(WEB_VER)}<span class="d">تتحدث الواجهة وحدها من الإنترنت</span></div><button class="btn" data-cmd="reload">تحديث الآن</button></div>`)
-    + sec('سجل التحديثات', CHANGELOG.map(([v,t])=>`<div class="row"><div><b>${dg(v)}</b><span class="d" style="font-size:14px;color:#cde">${t}</span></div></div>`).join(''))
-    + sec('أخرى', `<div class="row"><div>إعادة كل الإعدادات إلى الأصل</div><button class="btn r" id="resetBtn">إعادة</button></div><div class="row"><div>إغلاق التطبيق</div><button class="btn r" id="exitBtn">إغلاق</button></div>`);
+    + log + sec('أخرى', `<div class="row"><div>إعادة كل الإعدادات إلى الأصل</div><button class="btn r" id="resetBtn">إعادة</button></div><div class="row"><div>إغلاق التطبيق</div><button class="btn r" id="exitBtn">إغلاق</button></div>`);
   }
   return '';
 }
@@ -155,7 +179,6 @@ function wireCustom(){
     const have=new Set(L().map(x=>x.t)); const fresh=items.filter(x=>!have.has(x.t)); cfg.custom=L().concat(fresh); changed(); redrawSettings(); toast('أُضيف '+dg(fresh.length)+' نصًا'+(items.length>fresh.length?' (تُرك '+dg(items.length-fresh.length)+' مكرر)':'')); };
   const cl=$('cuClear'); if(cl) cl.onclick=()=>{ if(confirm('حذف كل نصوصك المضافة؟')){ cfg.custom=[]; editIdx=-1; changed(); redrawSettings(); } };
 }
-function fontPick(p,label){ const tp=p.startsWith('rw.'); const F=(tp?['']:[]).concat(['Amiri','Reem Kufi','Cairo','IBM Plex Sans Arabic','El Messiri','Lalezar','Aref Ruqaa','Rakkas','Marhey','Changa','Alexandria','Outfit','Orbitron']); return `<div class="row" style="border:none;padding-bottom:0"><div>${label}</div></div><div class="chips" style="margin-bottom:8px">${F.map(f=>`<button data-ch="${p}" data-v="${f}" class="${get(p)===f?'on':''}" style="font-family:${f?"'"+f+"'":'inherit'};font-size:${f?18:14}px">${!f?'خط القالب':p.includes('num')?dg('12:45'):'الفجر'}</button>`).join('')}</div>`; }
 function vrList(){
   const L=cfg.vr.clips||[];
   if(!L.length) return `<div class="row"><div><span class="d">لا توجد تسجيلات بعد</span></div></div>`;
@@ -194,11 +217,10 @@ function bgBody(){
       <div class="gal">${c.photos.map(p=>thumb(p.id)).join('')||'<div style="color:#8fb">لا توجد صور بعد</div>'}</div>
       ${c.photos.length?'<div class="row"><div>اضغط الصورة لإيقافها أو تشغيلها في التناوب، واضغط مطولًا لحذفها</div></div>':''}`;
   }
-  return sec('التناوب', stp('bg.rotate','تتبدل الخلفية كل',1,240,1,'د') + sw('bg.occasion','خلفيات المناسبات','رمضان والعيدان') + sw('bg.friday','لون مميز يوم الجمعة')
+  return sec('خلفياتي: التناوب', stp('bg.rotate','تتبدل الخلفية كل',1,240,1,'د') + `<div class="row"><div>لون الجمعة<span class="d">يعمل عند تفعيل «لون مميز يوم الجمعة» في المناسبات</span></div></div>`
       + `<div class="chips" style="margin:6px 0">${BG.PAL.map((p,i)=>`<button data-ch="bg.fridayPal" data-v="${i}" class="${c.fridayPal===i?'on':''}" style="border-color:${p.ln}">${p.n}</button>`).join('')}</div>`
       + `<div class="row"><button class="btn" data-cmd="preview">معاينة التناوب الآن</button></div>`)
-    + sec('خلفية لكل وقت', PER.map((n,i)=>`<div class="row"><div>${n}</div><select data-sched="${i}">${favOpts.map(([v,t])=>`<option value="${esc(v)}" ${(c.sched[i]||'fav')===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`).join(''))
-    + sec('المعرض', `<div class="chips" style="margin-bottom:8px">${[['p','زخارف كاملة'],['q','زخارف جزئية'],['u','صور']].map(([k,t])=>`<button data-gk="${k}" class="${galKind===k?'on':''}">${t}</button>`).join('')}</div><div class="row"><div>اضغط الخلفية لإضافتها إلى المفضلة ★ أو إزالتها. المفضلة هي التي تتناوب على الشاشة.</div></div>` + g);
+    + sec('خلفياتي: المعرض', `<div class="chips" style="margin-bottom:8px">${[['p','زخارف كاملة'],['q','زخارف جزئية'],['u','صور']].map(([k,t])=>`<button data-gk="${k}" class="${galKind===k?'on':''}">${t}</button>`).join('')}</div><div class="row"><div>اضغط الخلفية لإضافتها إلى المفضلة ★ أو إزالتها. المفضلة هي التي تتناوب على الشاشة.</div></div>` + g);
 }
 function wire(){
   S.querySelectorAll('[data-sw]').forEach(e=>e.onchange=()=>{ set(e.dataset.sw, e.checked); changed(); });
@@ -207,13 +229,19 @@ function wire(){
     if(p==='show.remWithin' && cfg.show.rem!=='within'){ cfg.show.rem='within'; changed(); redrawSettings(); return; }
     if(p==='show.ringBefore' && cfg.show.ringMode!=='before'){ cfg.show.ringMode='before'; changed(); redrawSettings(); return; }
     changed(); });
+  S.querySelectorAll('[data-sw]').forEach(e=>e.addEventListener('change',()=>{ if(S.querySelector('.dim')||/show\.|el\.|tone\.|guest\.|night\.on|pulse\.on/.test(e.dataset.sw)) setTimeout(redrawSettings,0); }));
   S.querySelectorAll('[data-sel]').forEach(e=>e.onchange=()=>{ set(e.dataset.sel, e.value); changed(); });
-  if(window.tplCardsBind) tplCardsBind(S, id=>{ set('tpl',id); changed(); redrawSettings(); });
+  if(window.lookCardsBind) lookCardsBind(S, (key,id)=>{ if(key==='base') cfg.look.base=id||'t:rawdah'; else { cfg.look.per[key]=id; openPer=''; } changed(); redrawSettings(); });
+  S.querySelectorAll('[data-per]').forEach(e=>e.onclick=()=>{ openPer = openPer===e.dataset.per ? '' : e.dataset.per; redrawSettings(); });
+  S.querySelectorAll('[data-font]').forEach(e=>e.onchange=()=>{ set(e.dataset.font, e.value); const pv=S.querySelector('[data-fpv="'+e.dataset.font+'"]'); if(pv) pv.style.fontFamily=e.value?"'"+e.value+"'":'inherit'; changed(); });
+  S.querySelectorAll('[data-vol]').forEach(e=>e.oninput=()=>{ set(e.dataset.vol, +e.value); saveCfg(); });
+  S.querySelectorAll('[data-pp]').forEach(e=>e.onclick=()=>{ const [k,t]=e.dataset.pp.split('.'); cfg.pp[k][t]=cfg.pp[k][t]===false; changed(); redrawSettings(); });
+  const bs=$('bkSave'); if(bs) bs.onclick=()=>RemoteAct.backup();
+  const bl=$('bkLoad'); if(bl) bl.onclick=()=>RemoteAct.restore();
   S.querySelectorAll('[data-txt]').forEach(e=>e.onchange=()=>{ set(e.dataset.txt, e.value.trim()); changed(); });
   S.querySelectorAll('[data-ch]').forEach(e=>e.onclick=()=>{ const p=e.dataset.ch, cur=get(p); set(p, typeof cur==='number'?+e.dataset.v:e.dataset.v); changed(); redrawSettings(); });
   S.querySelectorAll('[data-tog]').forEach(e=>e.onclick=()=>{ const p=e.dataset.tog; set(p, get(p)===false); changed(); redrawSettings(); });
   S.querySelectorAll('[data-off]').forEach(e=>e.onchange=()=>{ cfg.dhikr.off=cfg.dhikr.off||{}; if(e.checked) delete cfg.dhikr.off[e.dataset.off]; else cfg.dhikr.off[e.dataset.off]=1; saveCfg(); });
-  S.querySelectorAll('[data-sched]').forEach(e=>e.onchange=()=>{ cfg.bg.sched[e.dataset.sched]=e.value; changed(); });
   S.querySelectorAll('[data-gp]').forEach(e=>e.onclick=()=>{ galPal=+e.dataset.gp; redrawSettings(); });
   S.querySelectorAll('[data-gk]').forEach(e=>e.onclick=()=>{ galKind=e.dataset.gk; redrawSettings(); });
   S.querySelectorAll('.th[data-id]').forEach(e=>{
@@ -222,7 +250,6 @@ function wire(){
     if(isPhoto(id)) longPress(e, 900, ()=>{ if(confirm('حذف هذه الصورة؟')){ cfg.bg.photos=cfg.bg.photos.filter(x=>x.id!==id); if(!REMOTE&&id.startsWith('l:')){ try{A&&A.deleteFile(id.slice(2));}catch(er){} } changed(); redrawSettings(); } });
   });
   const vr=$('volR'); if(vr) vr.oninput=()=>{ cfg.snd.vol=+vr.value; saveCfg(); };
-  const qv=$('qvR'); if(qv) qv.oninput=()=>{ cfg.iqPulse.vol=+qv.value; saveCfg(); };
   const dr=$('dimR'); if(dr) dr.oninput=()=>{ cfg.night.dim=+dr.value; saveCfg(); };
   S.querySelectorAll('[data-test]').forEach(e=>e.onclick=()=>ACT.test(e.dataset.test));
   S.querySelectorAll('[data-cmd]').forEach(e=>e.onclick=()=>{ const c=e.dataset.cmd;
@@ -248,7 +275,7 @@ function wire(){
   }, 350); }; }
   const ab=$('autoBtn'); if(ab) ab.onclick=()=>{ A&&A.openAutostart&&A.openAutostart(); };
   const sb=$('sysBtn'); if(sb) sb.onclick=()=>{ A&&A.openSettings&&A.openSettings(); };
-  const rb=$('resetBtn'); if(rb) rb.onclick=()=>{ if(confirm('إعادة كل الإعدادات؟')){ const loc=cfg.loc; cfg=clone(DEF); cfg.loc=loc; saveCfg(); redrawSettings(); applyAll(); } };
+  const rb=$('resetBtn'); if(rb) rb.onclick=()=>{ if(confirm('إعادة كل الإعدادات؟')){ const loc=cfg.loc; cfg=clone(DEF); cfg._v=6; cfg.loc=loc; saveCfg(); redrawSettings(); applyAll(); } };
   const xb=$('exitBtn'); if(xb) xb.onclick=()=>{ if(confirm('إغلاق شاشة ميقاتي؟')) A&&A.exitApp&&A.exitApp(); };
   const ub=$('unlinkBtn'); if(ub) ub.onclick=()=>{ if(confirm('إلغاء ربط كل الأجوال؟ ستحتاج مسح الرمز من جديد.')){ unlinkAll(); toast('أُلغي الربط — امسح الرمز الجديد'); setTimeout(redrawSettings,300); } };
   const fb=$('forgetBtn'); if(fb) fb.onclick=()=>{ if(confirm('فصل هذا الجوال عن الشاشة؟')) RemoteAct.forget(); };
