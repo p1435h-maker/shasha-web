@@ -186,8 +186,8 @@ function applyParts(){
     if(BASE_EM[k]) e.style.fontSize=(BASE_EM[k]*elSz(k)).toFixed(3)+'em';
   }
   const rc=elColor('remNum'), rl=elColor('remLbl');
-  ['ringTxt','gTxt','gH','gM'].forEach(i=>{ const e=$(i); if(e) e.style.fill=rc||''; });
-  ['ringLbl','gLbl','gHl','gMl'].forEach(i=>{ const e=$(i); if(e){ e.style.fill=rl||''; e.setAttribute('font-family', elFont('remLbl')); } });
+  ['ringTxt','gTxt'].forEach(i=>{ const e=$(i); if(e) e.style.fill=rc||''; });
+  ['ringLbl','gLbl'].forEach(i=>{ const e=$(i); if(e){ e.style.fill=rl||''; e.setAttribute('font-family', elFont('remLbl')); } });
 }
 function numFont(k){ if(cfg.clock.style==='digital') return cfg.clock.digits==='hindi'?"'Changa'":"'Orbitron'"; return "'"+elFont(k||'clock')+"','Cairo'"; }
 function renderClockInto(el, now, opts){
@@ -228,26 +228,46 @@ function setRing(now, label, str){
   const t=$('ringTxt'); if(t.textContent!==str){ t.textContent=str; t.setAttribute('font-family', numFont('rem').replace(/'/g,'')); t.setAttribute('font-size', str.length>4?50:58); }
 }
 // الساعة الرملية: الرمل ينزل من الأعلى إلى الأسفل
+const GLASS_DEFS=`<defs><linearGradient id="gWood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F3D98C"/><stop offset=".5" stop-color="#C9963B"/><stop offset="1" stop-color="#8A5F1E"/></linearGradient>
+<linearGradient id="gSand" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F6DE9A"/><stop offset="1" stop-color="#D49A3A"/></linearGradient>
+<linearGradient id="gGl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient>
+<clipPath id="gcU"><path d="M112 36 C112 78 140 96 146 108 L154 108 C160 96 188 78 188 36 Z"/></clipPath>
+<clipPath id="gcD"><path d="M146 112 C140 124 112 142 112 186 L188 186 C188 142 160 124 154 112 Z"/></clipPath></defs>`;
+const GLASS_G=`<rect x="104" y="196" width="92" height="12" rx="5" fill="url(#gWood)"/><rect x="104" y="20" width="92" height="12" rx="5" fill="url(#gWood)"/>
+<rect x="107" y="30" width="5" height="168" rx="2" fill="url(#gWood)" opacity=".9"/><rect x="188" y="30" width="5" height="168" rx="2" fill="url(#gWood)" opacity=".9"/>
+<path d="M114 34 C114 78 142 96 147 110 C142 124 114 142 114 194 L186 194 C186 142 158 124 153 110 C158 96 186 78 186 34 Z" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
+<rect id="gUp" x="110" y="38" width="80" height="70" clip-path="url(#gcU)" fill="url(#gSand)"/>
+<path id="gPile" d="M112 186 L112 183 Q150 178 188 183 L188 186 Z" clip-path="url(#gcD)" fill="url(#gSand)"/>
+<line id="gStream" x1="150" y1="108" x2="150" y2="186" stroke="#E9C46A" stroke-width="2.2" stroke-dasharray="4 5"><animate attributeName="stroke-dashoffset" from="18" to="0" dur=".6s" repeatCount="indefinite"/></line>
+<path d="M114 34 C114 78 142 96 147 110 C142 124 114 142 114 194 L186 194 C186 142 158 124 153 110 C158 96 186 78 186 34 Z" fill="url(#gGl)"/>
+<path d="M121 44 C122 70 134 86 141 96" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+// الوقت يمين الساعة الرملية أو يسارها أو فوقها أو تحتها
+let glassPos='';
+function buildGlass(){
+  const pos=cfg.show.glassPos||'right'; if(pos===glassPos && $('gUp')) return; glassPos=pos;
+  const g=$('glass'), T=(x,y,fs)=>`<text id="gLbl" x="${x}" y="${y}" text-anchor="middle" font-size="${Math.round(fs*.24)}" font-weight="700" fill="var(--mut)" font-family="Cairo"></text><text id="gTxt" x="${x}" y="${y+fs*.95}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="var(--acc)" style="direction:ltr;unicode-bidi:bidi-override"></text>`;
+  let vb, gt, tx;
+  if(pos==='right'){ vb='0 0 400 230'; gt='translate(-96 0)'; tx=T(272,74,96); }
+  else if(pos==='left'){ vb='0 0 400 230'; gt='translate(196 0)'; tx=T(128,74,96); }
+  else if(pos==='top'){ vb='0 0 300 370'; gt='translate(0 140)'; tx=T(150,30,96); }
+  else { vb='0 0 300 370'; gt='translate(0 0)'; tx=T(150,246,96); }
+  g.setAttribute('viewBox', vb); g.innerHTML=GLASS_DEFS+`<g transform="${gt}">${GLASS_G}</g>`+tx;
+  applyParts();
+}
 function setGlass(now, label, str){
   let start, end;
   if(ph.phase==='iqwait'){ start=ph.cur.t; end=ph.iq; }
   else if(ph.next){ end=ph.next.t; const prev=ph.ev.filter(e=>e.t<=now && (e.k!==1||cfg.show.sunrise)).pop(); start = cfg.show.ringMode==='before' ? end-cfg.show.ringBefore*60000 : (prev?prev.t:end-6*3600000); }
   else return;
+  buildGlass();
   const p=Math.max(0,Math.min(1,(now-start)/Math.max(1,end-start)));
   const up=$('gUp'), pile=$('gPile'); if(!up) return;
-  // الرمل العلوي ينخفض، والكومة السفلية ترتفع
   const topY=38+70*p; up.setAttribute('y', topY.toFixed(1)); up.setAttribute('height', Math.max(0,108-topY).toFixed(1));
   const hgt=6+62*p, yb=186;
   pile.setAttribute('d', `M112 ${yb} L112 ${yb-hgt*.45} Q150 ${yb-hgt*1.25} 188 ${yb-hgt*.45} L188 ${yb} Z`);
   $('gStream').style.opacity = p<.995 ? 1 : 0;
-  const ms=Math.max(0,end-now), H=Math.floor(ms/3600000), M=Math.floor(ms%3600000/60000), S=Math.floor(ms%60000/1000);
-  const nf=numFont('rem').replace(/'/g,'');
-  const hv=dg(H), mv=dg(p2(H||M>=10?M:M)), sv=dg(p2(S));
-  const set=(id,v)=>{ const e=$(id); if(e && e.textContent!==v){ e.textContent=v; e.setAttribute('font-family', nf); } };
-  set('gH', H?hv:''); set('gM', H? mv : dg(M)); set('gS', (!H && cfg.iqSec!==false && ph.phase==='iqwait') || (!H && M<10) ? ':'+sv : '');
-  $('gHl').textContent = H?'ساعة':'';
-  $('gMl').textContent='دقيقة';
   if($('gLbl').textContent!==label) $('gLbl').textContent=label;
+  const t=$('gTxt'); if(t.textContent!==str){ t.textContent=str; t.setAttribute('font-family', numFont('rem').replace(/'/g,'')); t.setAttribute('font-size', str.length>5?78:96); }
 }
 function remStr(ms, withSec){
   if(withSec){ const s=Math.max(0,Math.ceil(ms/1000)); const m=Math.floor(s/60); return dg(m+':'+p2(s%60)); }

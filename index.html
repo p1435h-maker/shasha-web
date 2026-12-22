@@ -40,8 +40,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#04342C;color:var(--
 .blk{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden;text-align:center;line-height:1.08}
 .blk.hide{display:none}
 #date{font-family:var(--dtf,var(--tf));font-weight:700;color:var(--mut);transition:opacity .45s;white-space:nowrap}
-#mid{display:flex;flex-direction:column;min-height:0;align-items:stretch}
-#colB{display:flex;flex-direction:column;min-height:0;align-items:stretch}
+#mid{display:flex;flex-direction:column;min-height:0;align-items:stretch;overflow:visible}
+#colB{display:flex;flex-direction:column;min-height:0;align-items:stretch;overflow:visible}
+#colB{position:relative;z-index:2}
 #mid>.blk,#colB>.blk{min-width:0}
 .lbl{font-family:var(--tf);font-weight:700;color:var(--mut);font-size:.17em;line-height:1.25}
 #pname{font-family:var(--pnf,var(--tf));font-weight:800;font-size:.6em;line-height:1.05;white-space:nowrap}
@@ -231,29 +232,7 @@ table.pp button.on{background:#1D9E75;border-color:#1D9E75;color:#fff}
     <div id="clock" class="blk"></div>
     <div id="colB" class="blk">
       <div id="nextBlk" class="blk"><div class="lbl" id="nextLbl">الصلاة القادمة</div><div id="pname"></div><div id="ptime"></div></div>
-      <div id="remBlk" class="blk"><div class="lbl" id="remLbl">المتبقي</div><div id="rem"></div><svg id="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="rgba(0,0,0,.18)" stroke="rgba(255,255,255,.14)" stroke-width="14"/><circle id="ringArc" cx="100" cy="100" r="86" fill="none" stroke="#7F77DD" stroke-width="14" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="0"/><text id="ringLbl" x="100" y="78" text-anchor="middle" font-size="19" font-weight="800" fill="var(--mut)" font-family="Cairo"></text><text id="ringTxt" x="100" y="136" text-anchor="middle" font-size="58" font-weight="700" fill="var(--tx)"></text></svg><svg id="glass" viewBox="0 0 300 230"><defs>
-<linearGradient id="gWood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F3D98C"/><stop offset=".5" stop-color="#C9963B"/><stop offset="1" stop-color="#8A5F1E"/></linearGradient>
-<linearGradient id="gSand" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F6DE9A"/><stop offset="1" stop-color="#D49A3A"/></linearGradient>
-<linearGradient id="gGl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient>
-<clipPath id="gcU"><path d="M112 36 C112 78 140 96 146 108 L154 108 C160 96 188 78 188 36 Z"/></clipPath>
-<clipPath id="gcD"><path d="M146 112 C140 124 112 142 112 186 L188 186 C188 142 160 124 154 112 Z"/></clipPath></defs>
-<text id="gLbl" x="150" y="16" text-anchor="middle" font-size="17" font-weight="700" fill="var(--mut)" font-family="Cairo"></text>
-<g>
-<rect x="104" y="196" width="92" height="12" rx="5" fill="url(#gWood)"/><rect x="104" y="20" width="92" height="12" rx="5" fill="url(#gWood)"/>
-<rect x="107" y="30" width="5" height="168" rx="2" fill="url(#gWood)" opacity=".9"/><rect x="188" y="30" width="5" height="168" rx="2" fill="url(#gWood)" opacity=".9"/>
-<path d="M114 34 C114 78 142 96 147 110 C142 124 114 142 114 194 L186 194 C186 142 158 124 153 110 C158 96 186 78 186 34 Z" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.5)" stroke-width="2"/>
-<rect id="gUp" x="110" y="38" width="80" height="70" clip-path="url(#gcU)" fill="url(#gSand)"/>
-<path id="gPile" d="M112 186 L112 183 Q150 178 188 183 L188 186 Z" clip-path="url(#gcD)" fill="url(#gSand)"/>
-<line id="gStream" x1="150" y1="108" x2="150" y2="186" stroke="#E9C46A" stroke-width="2.2" stroke-dasharray="4 5"><animate attributeName="stroke-dashoffset" from="18" to="0" dur=".6s" repeatCount="indefinite"/></line>
-<path d="M114 34 C114 78 142 96 147 110 C142 124 114 142 114 194 L186 194 C186 142 158 124 153 110 C158 96 186 78 186 34 Z" fill="url(#gGl)"/>
-<path d="M121 44 C122 70 134 86 141 96" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
-</g>
-<text id="gH" x="52" y="140" text-anchor="middle" font-size="100" font-weight="700" fill="var(--acc)" direction="ltr"></text>
-<text id="gHl" x="52" y="176" text-anchor="middle" font-size="18" font-weight="700" fill="var(--mut)" font-family="Cairo"></text>
-<text id="gM" x="248" y="140" text-anchor="middle" font-size="100" font-weight="700" fill="var(--acc)" direction="ltr"></text>
-<text id="gS" x="248" y="72" text-anchor="middle" font-size="26" font-weight="700" fill="var(--mut)" direction="ltr"></text>
-<text id="gMl" x="248" y="176" text-anchor="middle" font-size="18" font-weight="700" fill="var(--mut)" font-family="Cairo"></text>
-</svg></div>
+      <div id="remBlk" class="blk"><div class="lbl" id="remLbl">المتبقي</div><div id="rem"></div><svg id="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="rgba(0,0,0,.18)" stroke="rgba(255,255,255,.14)" stroke-width="14"/><circle id="ringArc" cx="100" cy="100" r="86" fill="none" stroke="#7F77DD" stroke-width="14" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="540.35" stroke-dashoffset="0"/><text id="ringLbl" x="100" y="78" text-anchor="middle" font-size="19" font-weight="800" fill="var(--mut)" font-family="Cairo"></text><text id="ringTxt" x="100" y="136" text-anchor="middle" font-size="58" font-weight="700" fill="var(--tx)"></text></svg><svg id="glass" viewBox="0 0 360 230"></svg></div>
     </div>
   </div>
   <div id="ramBlk" class="blk hide"><div><span class="lbl">الإمساك</span><b id="imsak"></b></div><div><span class="lbl">الإفطار</span><b id="iftar"></b></div></div>

@@ -30,7 +30,7 @@ const DEF = {
   guest: {on:false, text:'أهلًا وسهلًا بكم', mute:true},
   mode: 'far', orient: 'auto', rot: 0,
   clock: {style:'flap', font:'', sec:false, digits:'hindi', h24:false, ampm:false},
-  show: {home:true, date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, remStyle:'ring', ringMode:'prev', ringBefore:60, mqSize:100},
+  show: {home:true, date:true, temp:true, marquee:true, banner:true, hadith:false, prayerBox:false, rem:'always', remWithin:60, sunrise:true, ring:true, remStyle:'ring', glassPos:'right', ringMode:'prev', ringBefore:60, mqSize:100},
   iq: {fajr:25, dhuhr:20, asr:20, maghrib:10, isha:20}, iqSec:true,
   iqPulse: {sound:true, every:20, vol:0.35},
   jum: {iq:0, quiet:45},
