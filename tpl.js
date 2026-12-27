@@ -45,32 +45,54 @@ const meta=id=>(window.MiqatTpl&&MiqatTpl.list.find(t=>t.id===id));
 const TIME=typeof dayOf==='function';
 // ---------- المظهر الحالي ----------
 // يعيد {id, theme, bg, info} — theme لقالب، أو bg لخلفية محددة من خلفياتي، أو لا شيء لتناوب خلفياتي
-function lookId(now){
-  const P=cfg.look.per||{};
+// السطر المطبّق الآن: المناسبة ثم الجمعة ثم الصلاة (في «لكل صلاة») ثم الأساسي
+function curPeriod(now){ const t=dayOf(now,0).t; return now<t[0]?'isha':now<t[2]?'fajr':now<t[3]?'dhuhr':now<t[4]?'asr':now<t[5]?'maghrib':'isha'; }
+function periodStart(now){ const D=dayOf(now,0), t=D.t; if(now<t[0]) return dayOf(now,-1).t[5]; return now<t[2]?t[0]:now<t[3]?t[2]:now<t[4]?t[3]:now<t[5]?t[4]:t[5]; }
+function rowNow(now){
+  const L=cfg.lk, P=L.per, use=k=>P[k]&&P[k].src&&P[k].src!=='base';
   if(TIME){
     const occ=occasionNow(now), D=dayOf(now,0);
-    if((occ==='eid'||occ==='adha') && P.eid) return P.eid;
-    if(occ==='ramadan' && P.ramadan) return P.ramadan;
-    if(D.wd===5 && P.friday) return P.friday;
-    const t=D.t; const k = now<t[0]?'isha':now<t[2]?'fajr':now<t[3]?'dhuhr':now<t[4]?'asr':now<t[5]?'maghrib':'isha';
-    if(P[k]) return P[k];
+    if((occ==='eid'||occ==='adha') && use('eid')) return ['eid',P.eid];
+    if(occ==='ramadan' && use('ramadan')) return ['ramadan',P.ramadan];
+    if(D.wd===5 && use('friday')) return ['friday',P.friday];
+    if(L.mode==='per'){ const k=curPeriod(now); if(use(k)) return [k,P[k]]; }
   }
-  return cfg.look.base||'t:rawdah';
+  return ['all',L.all];
 }
-function resolve(id){
-  if(id && id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); if(t) return {id, theme:t}; return {id:'c'}; }
-  if(id && id!=='c') return {id, bg:id};
-  return {id:'c'};
+// قوائم العشوائي
+const allThemes=()=>THEMES.list.map(t=>'t:'+t.id);
+function myBgs(now){
+  const occ=TIME?occasionNow(now):null;
+  if(occ && cfg.bg.occasion) return occ==='ramadan'?['o:ramadan1','o:ramadan2']:occ==='eid'?['o:eid1','o:eid2']:['o:adha','o:eid1'];
+  const L=(cfg.bg.fav||[]).concat((cfg.bg.photos||[]).filter(p=>p.fav!==false).map(p=>p.id)).filter(Boolean);
+  return L.length?L:DEF.bg.fav;
 }
-window.lookNow=now=>resolve(lookId(now||Date.now()));
+function fridayTweak(id, now){ if(!(TIME && cfg.bg.friday && dayOf(now,0).wd===5 && !occasionNow(now))) return id; const p=id.split(':'); if(p[0]==='p'||p[0]==='q') return p[0]+':'+p[1]+':'+cfg.bg.fridayPal; return id; }
+const hash=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
+function lookId(now){
+  const [key,row]=rowNow(now); let src=row.src||'pick';
+  if(src==='pick') return {id:row.id||'t:rawdah', info:row.info, key};
+  const pool = src==='rTpl'?allThemes() : src==='rMine'?myBgs(now) : allThemes().concat(myBgs(now));
+  const seed = cfg.lk.change==='time' ? 't'+Math.floor(now/(Math.max(5,cfg.lk.every||30)*60000)) : 'p'+(TIME?periodStart(now):0);
+  let id=pool[hash(seed+key+src)%pool.length]||'t:rawdah';
+  if(!id.startsWith('t:')) id=fridayTweak(id, now);
+  return {id, info:row.info, key};
+}
+function resolve(o){
+  const id=o.id, info=o.info==='tpl'?'tpl':'mine';
+  if(id && id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); if(t) return {id, theme:t, info}; return {id:'c', info}; }
+  if(id && id!=='c') return {id, bg:id, info};
+  return {id:'c', info};
+}
+window.lookNow=now=>{ if(!TIME) return resolve({id:cfg.lk.all.id||'t:rawdah', info:cfg.lk.all.info}); return resolve(lookId(now||Date.now())); };
 let curLook=null, curMode='';
 // الوضع: mine (تخطيطي) أو miqat (قالب ميقات) أو gen (التخطيط الكامل العام)
-function modeOf(L){ if(cfg.look.info!=='tpl') return 'mine'; if(L.theme && L.theme.kind==='miqat' && window.MiqatTpl) return 'miqat'; return 'gen'; }
+function modeOf(L){ if(L.info!=='tpl') return 'mine'; if(L.theme && L.theme.kind==='miqat' && window.MiqatTpl) return 'miqat'; return 'gen'; }
 window.tplActive=()=>SCREEN && curMode && curMode!=='mine';
 window.tplApply=()=>{
   if(!SCREEN) return;
   const L=lookNow(), mode=modeOf(L);
-  const ch = !curLook || curLook.id!==L.id || mode!==curMode;
+  const ch = !curLook || curLook.id!==L.id || mode!==curMode || curLook.info!==L.info;
   curLook=L; curMode=mode;
   document.body.classList.toggle('tplOn', mode!=='mine');
   document.body.classList.toggle('genC', mode==='gen' && !L.theme);
@@ -82,7 +104,7 @@ window.tplApply=()=>{
   if(mode==='gen'){ const t=L.theme; host.style.background = t ? (t.photo?`${t.scrim?t.scrim+',':''}url('${t.photo}') center/cover`:t.bg) : 'transparent'; if(t) host.style.backgroundColor=t.base||''; }
   fonts(host); tplRender(true);
 };
-window.tplLookChanged=now=>{ const L=lookNow(now); return !curLook || L.id!==curLook.id; };
+window.tplLookChanged=now=>{ const L=lookNow(now); return !curLook || L.id!==curLook.id || L.info!==curLook.info; };
 let verseIdx=-1, verseAt=0;
 function verse(now){
   const L=((window.MiqatTpl&&MiqatTpl.verses)||[]).concat((window.CONTENT&&CONTENT.dhikr||[]).filter(x=>x.t.length<80).map(x=>({text:x.t,source:x.s})));
@@ -148,20 +170,19 @@ window.tplRender=(force)=>{
   else THEMES.genTick(host, d);
 };
 // ---------- بطاقات اختيار المظهر ----------
-const LBL={fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء',ramadan:'رمضان',eid:'العيدان',friday:'الجمعة'};
+const LBL={all:'الأساسي', fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء',ramadan:'رمضان',eid:'العيدان',friday:'الجمعة'};
 window.LOOK_LBL=LBL;
 const isLand=()=>SCREEN?VW()>VH():false;
-function lookName(id){ if(!id) return 'كالأساسي'; if(id==='c') return 'خلفياتي بالتناوب'; if(id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); return t?t.name:''; } return 'خلفية من خلفياتي'; }
+const rowOf=k=>k==='all'?cfg.lk.all:cfg.lk.per[k];
+function lookName(id){ if(!id) return 'لم يُختر'; if(id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); return t?t.name:''; } if(/^[uwml]:/.test(id)) return 'صورة من صوري'; if(id.startsWith('o:')) return 'خلفية مناسبة'; return 'خلفية من خلفياتي'; }
 window.lookName=lookName;
-// بطاقة واحدة: data-look=المعرف و data-lk=المفتاح (base أو اسم الوقت)
-function card(id, key, on, name, sub){ const land=isLand(); return `<div class="tplCard${land?' land':''}${on?' on':''}" data-look="${esc(id)}" data-lk="${key}" role="button" tabindex="0"><div class="tth" data-lth="${esc(id)}"></div><b>${esc(name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`; }
+function card(id, key, on, name, sub){ const land=isLand(); return `<div class="tplCard${land?' land':''}${on?' on':''}" data-look="${esc(id)}" data-lk="${key}" role="button" tabindex="0"><div class="tth" data-lth="${esc(id)}" data-lki="${key}"></div><b>${esc(name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`; }
 window.lookCardsHTML=(key)=>{
-  const cur = key==='base' ? cfg.look.base : (cfg.look.per[key]||'');
+  const cur=rowOf(key).id||'';
   let h='<div class="tplCards">';
-  if(key!=='base') h+=card('', key, !cur, 'كالأساسي', lookName(cfg.look.base));
   THEMES.list.forEach(t=>{ h+=card('t:'+t.id, key, cur==='t:'+t.id, t.name, t.sub); });
-  h+=card('c', key, cur==='c', 'قوالبي وخلفياتي', 'خلفياتك الإسلامية بالتناوب');
-  if(key!=='base'){ const favs=(cfg.bg.fav||[]).slice(0,12).concat((cfg.bg.photos||[]).map(p=>p.id)); favs.forEach(id=>{ h+=card(id, key, cur===id, 'من خلفياتي', ''); }); }
+  const mine=(cfg.bg.fav||[]).concat((cfg.bg.photos||[]).map(p=>p.id));
+  mine.forEach(id=>{ h+=card(id, key, cur===id, /^[uwml]:/.test(id)?'من صوري':'من خلفياتي', ''); });
   return h+'</div>';
 };
 function thumbBg(id){ // خلفية من خلفياتي كصورة مصغّرة
@@ -174,13 +195,13 @@ window.lookCardsBind=(S, pick)=>{
   const land=isLand(), now=Date.now(), gd=(SCREEN&&TIME&&ph)?gdata(now):sampleData();
   const sd=(SCREEN&&TIME) ? data(now,dayOf(now,0)) : {homeName:(cfg.rw&&cfg.rw.home)||'بيتنا العامر', city:cfg.loc.name||'', numeralStyle:cfg.clock.digits==='hindi'?'arabic-indic':'western', timeFormat:cfg.clock.h24?'24h':'12h'};
   S.querySelectorAll('[data-lth]').forEach(el=>{
-    let id=el.dataset.lth; if(!id) id=cfg.look.base;
+    const id=el.dataset.lth||'t:rawdah', info=(rowOf(el.dataset.lki||'all')||{}).info==='tpl'?'tpl':'mine';
     const r=el.getBoundingClientRect(), w=r.width||110, h=r.height||176;
     const t=id.startsWith('t:')?THEMES.get(id.slice(2)):null;
-    if(t && cfg.look.info==='tpl' && t.kind==='miqat' && window.MiqatTpl){ fonts(el); MiqatTpl.render(el,{templateId:t.id, orientation:land?'landscape':'portrait', width:w, height:h, nowMs:now, settings:sd, mode:'normal'}); return; }
-    if(t && cfg.look.info==='tpl'){ el.innerHTML=`<div style="position:absolute;inset:0;background:${t.photo?`${t.scrim?t.scrim+',':''}url('${t.photo}') center/cover`:t.bg};background-color:${t.base}"></div><div class="gW" style="position:absolute;inset:0">${THEMES.genHTML(themeFonts(t), land, gd)}</div>`; THEMES.genFit(el.querySelector('.gW'), land); return; }
+    if(t && info==='tpl' && t.kind==='miqat' && window.MiqatTpl){ fonts(el); MiqatTpl.render(el,{templateId:t.id, orientation:land?'landscape':'portrait', width:w, height:h, nowMs:now, settings:sd, mode:'normal'}); return; }
+    if(t && info==='tpl'){ el.innerHTML=`<div style="position:absolute;inset:0;background:${t.photo?`${t.scrim?t.scrim+',':''}url('${t.photo}') center/cover`:t.bg};background-color:${t.base}"></div><div class="gW" style="position:absolute;inset:0">${THEMES.genHTML(themeFonts(t), land, gd)}</div>`; THEMES.genFit(el.querySelector('.gW'), land); return; }
     if(t){ el.innerHTML=THEMES.mineMock(themeFonts(t), land, gd); return; }
-    el.innerHTML=thumbBg(id)+(cfg.look.info==='tpl'?'':`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${land?24:20}px 'Reem Kufi';text-shadow:0 0 4px #000;direction:ltr">${gd.hm}</div>`);
+    el.innerHTML=thumbBg(id)+(info==='tpl'?'':`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${land?24:20}px 'Reem Kufi';text-shadow:0 0 4px #000;direction:ltr">${gd.hm}</div>`);
   });
   S.querySelectorAll('[data-look]').forEach(el=>{ const go=()=>pick(el.dataset.lk, el.dataset.look); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
 };
