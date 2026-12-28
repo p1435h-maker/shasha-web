@@ -6,7 +6,8 @@ const REMOTE=!!window.REMOTE_MODE;
 const TABS=[['look','المظهر'],['el','العناصر'],['times','المواقيت والإقامة'],['sound','الأصوات'],['dhikr','الأذكار'],['occ','المناسبات والبيت'],['night','الليل والنبضة'],['sys','الجوال والنظام']];
 let tab='look', galPal=0, galKind='p', reviewList=[], openPer='';
 const CHANGELOG=[
-  ['1.9','أربع طرق لتغيير الخلفيات: عشوائي مع كل صلاة، أو كل فترة زمنية، أو ثابت لكل الصلوات، أو مخصص لكل صلاة. واختيار الخلفيات من شجرة: الكل أو القوالب أو الخاصة أو المفضلة، ثم فئة أصغر كاللون أو نوع الصور، ثم خلفيات بعينها. والمعلومات: العادية أو القوالب أو حسب الخلفية أو خلط. وبلا تكرار، وفاتحة نهارًا وداكنة ليلًا، وانتقال ناعم، وإخفاء خلفية من العشوائي، وزرّا «التالي» و«تثبيت الحالية». وتذكيرات قابلة للتخصيص (شاشة أو صوت أو كلاهما، والوقت والتكرار والمدة): الصلاة على النبي ﷺ يوم الجمعة، وساعة الاستجابة، وسورة الكهف، وسنن الجمعة، وأذكار الصباح قبل الشروق والمساء قبل الغروب، وإضافة تذكير جديد. وزخرفة ذهبية يوم الجمعة. وزينة المناسبات: قناديل وهلال في رمضان، وورود وألعاب نارية في عيد الفطر، وورود والكعبة في الأضحى.'],
+  ['1.10','زينة المناسبات: قناديل وهلال ونجوم في رمضان، وورود وألعاب نارية وبالونات في عيد الفطر، والكعبة وورود وألعاب نارية في الأضحى. ولكل عنصر اختيار: ظاهر طوال المناسبة، أو يظهر ثم يتلاشى، أو متحرك يعبر الشاشة، أو إيقاف، مع مدة تكرار العروض المتحركة. وتذكير العشر الأواخر بالقيام وتحرّي ليلة القدر، مع تذكير خاص في الليالي الوترية.'],
+  ['1.9','أربع طرق لتغيير الخلفيات: عشوائي مع كل صلاة، أو كل فترة زمنية، أو ثابت لكل الصلوات، أو مخصص لكل صلاة. واختيار الخلفيات من شجرة: الكل أو القوالب أو الخاصة أو المفضلة، ثم فئة أصغر كاللون أو نوع الصور، ثم خلفيات بعينها. والمعلومات: العادية أو القوالب أو حسب الخلفية أو خلط. وبلا تكرار، وفاتحة نهارًا وداكنة ليلًا، وانتقال ناعم، وإخفاء خلفية من العشوائي، وزرّا «التالي» و«تثبيت الحالية». وتذكيرات قابلة للتخصيص (شاشة أو صوت أو كلاهما، والوقت والتكرار والمدة): الصلاة على النبي ﷺ يوم الجمعة، وساعة الاستجابة، وسورة الكهف، وسنن الجمعة، وأذكار الصباح قبل الشروق والمساء قبل الغروب، وإضافة تذكير جديد. وزخرفة ذهبية يوم الجمعة. '],
   ['1.8','اختيار الخلفية أو القالب لكل صلاة ولرمضان والعيدين والجمعة، أو اختيار واحد لجميع الصلوات، مع «معلوماتي» أو «معلومات القالب» لكل وقت على حدة. والعشوائي من القوالب أو من خلفياتي أو من كل الخلفيات والقوالب بلا استثناء، يتبدّل مع كل صلاة أو كل فترة زمنية، ولون الكتابة يتبع كل خلفية ليبرز عليها. وخلفيات القوالب صارت خلفيات عامة تُستعمل مع معلوماتي.'],
   ['1.7','اسم المكان أعلى الشاشة في «معلوماتي». والتحكم في خط ولون وحجم كل كلمة ورقم على الشاشة: اسم المكان والتاريخ والحرارة والساعة، وعنوان الصلاة القادمة واسمها ووقتها، وعنوان المتبقي وأرقامه، وسطر المناسبة وشريط المواقيت. واختيار مكان الوقت من الساعة الرملية: يمينها أو يسارها أو فوقها أو تحتها. إصلاح: اختفاء العنصر عند رفعه أو خفضه خارج منطقته. وعرض المعاينة في الجوال بملء الشاشة بلمسة.'],
   ['1.6','خمسة قوالب جديدة (البنفسجي الملكي، فيروز الغروب، سماء السحر، الموج البترولي، النعناع النهاري) ليصبح المجموع ١٥ قالبًا. والجمع بين أي قالب أو خلفياتي وبين معلوماتي أو معلومات القالب. ومظهر مستقل لكل صلاة ولرمضان والعيدين والجمعة بالاختيار من صور مصغّرة. والتحكم في كل عنصر (التاريخ والساعة والصلاة القادمة والمتبقي والشريط): الإظهار والخط بمعاينة والحجم والموضع والمحاذاة. والساعة الرملية للمتبقي. وصف لكل نغمة بتشغيلها ومستواها ومدتها وتجربتها، مع جدول الأصوات لكل صلاة ونغمتي المؤقت. ومعاينة حيّة للشاشة في الجوال. ونسخة احتياطية واسترجاع من الجوال. وتذكير سورة الكهف وآخر ساعة من الجمعة وعدّاد الإفطار، ومنتصف الليل والثلث الأخير وطقس اليوم في الشريط، وأذكار النوم بعد العشاء، ووضع الضيوف. إصلاح: تقطّع القوالب أثناء نبضة الألوان.'],
@@ -96,21 +97,28 @@ function selBlock(k){
    + (at?lkTreeHTML(k, sel, at):'')
    + `<div class="row" style="border:none"><div>المعلومات</div><select data-linfo2="${k}" aria-label="معلومات ${LOOK_LBL[k]||k}">${[['normal','العادية'],['tpl','القوالب'],['auto','حسب الخلفية'],['mix','خلط']].map(([v,t])=>`<option value="${v}" ${(r.info||'auto')===v?'selected':''}>${t}</option>`).join('')}</select></div>`;
 }
-let openRem='';
-const REMW=[['friday','طوال يوم الجمعة'],['friLast','آخر ساعة من الجمعة'],['beforeSunrise','قبل الشروق'],['beforeMaghrib','قبل الغروب'],['beforeFajr','قبل الفجر'],['afterIsha','بعد العشاء']];
+let openRem='', openDeco='';
+const DMODE={fixed:'ظاهر طوال المناسبة', fade:'يظهر ثم يتلاشى', cross:'متحرك يعبر الشاشة', off:'إيقاف'};
+function decoBody(){
+  const O=[['ramadan','رمضان'],['eid','عيد الفطر'],['adha','عيد الأضحى']];
+  return O.map(([o,t])=>{ const op=openDeco===o; return `<div class="elc${op?' open':''}"><button class="elh" data-dopen="${o}"><span>${t}</span><span class="els" style="font-size:13px">${DECO_ITEMS[o].filter(([k,,m])=>((cfg.deco[o]||{})[k]||m[0])!=='off').map(x=>x[1]).join('، ')||'بلا زينة'}</span><span class="ela">${op?'▾':'◂'}</span></button>${op?`<div class="elb">${DECO_ITEMS[o].map(([k,l,modes])=>`<div class="row"><div>${l}</div><select data-dk="${o}.${k}">${modes.map(m=>`<option value="${m}" ${((cfg.deco[o]||{})[k]||modes[0])===m?'selected':''}>${DMODE[m]}</option>`).join('')}</select></div>`).join('')}</div>`:''}</div>`; }).join('')
+   + `<div class="row"><div>العروض المتحركة تظهر كل</div><select data-sel="deco.every">${[1,2,3,5,10,15,30].map(v=>`<option value="${v}" ${cfg.deco.every==v?'selected':''}>${v===1?'دقيقة':v===2?'دقيقتين':dg(v)+' دقائق'}</option>`).join('')}</select></div>`
+   + `<div class="row"><div><span class="d">تعمل التجربة في أيام المناسبة فقط</span></div><button class="btn" id="decoTest">▶ تجربة العرض</button></div>`;
+}
+const REMW=[['lastTen','ليالي العشر الأواخر'],['oddNights','الليالي الوترية من العشر'],['friday','طوال يوم الجمعة'],['friLast','آخر ساعة من الجمعة'],['beforeSunrise','قبل الشروق'],['beforeMaghrib','قبل الغروب'],['beforeFajr','قبل الفجر'],['afterIsha','بعد العشاء']];
 const rsel=(i,f,opts,v)=>`<select data-rf="${i}.${f}">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`;
 function remCard(r,i){ const o=openRem===r.id, w=(REMW.find(x=>x[0]===r.when)||[,''])[1];
   return `<div class="elc${o?' open':''}"><button class="elh" data-ropen="${esc(r.id)}"><span>${r.on?'●':'○'} ${esc(r.title||'تذكير')}</span><span class="els" style="font-size:13px">${w}</span><span class="ela">${o?'▾':'◂'}</span></button>${o?`<div class="elb">`
    + `<div class="row"><div>تشغيل</div><label class="sw"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''}><span></span></label></div>`
    + `<div class="row"><div>العنوان</div><input type="text" data-rt="${i}.title" value="${esc(r.title||'')}" style="width:58%"></div>`
-   + (r.kind==='text'?`<div class="row"><div>النص</div><textarea data-rt="${i}.text" rows="3" style="width:58%">${esc(r.text||'')}</textarea></div><div class="row"><div>المصدر</div><input type="text" data-rt="${i}.src" value="${esc(r.src||'')}" style="width:58%"></div>`:`<div class="row"><div><span class="d">${r.kind==='morning'?'يعرض أذكار الصباح بالتناوب':r.kind==='evening'?'يعرض أذكار المساء بالتناوب':'يعرض سنن الجمعة بالتناوب'}</span></div></div>`)
+   + (r.kind==='text'?`<div class="row"><div>النص</div><textarea data-rt="${i}.text" rows="3" style="width:58%">${esc(r.text||'')}</textarea></div><div class="row"><div>المصدر</div><input type="text" data-rt="${i}.src" value="${esc(r.src||'')}" style="width:58%"></div>`:`<div class="row"><div><span class="d">${r.kind==='morning'?'يعرض أذكار الصباح بالتناوب':r.kind==='evening'?'يعرض أذكار المساء بالتناوب':r.kind==='lastTen'?'يذكّر بالقيام وتحرّي ليلة القدر، ويخصّ الليالي الوترية بتذكير خاص':'يعرض سنن الجمعة بالتناوب'}</span></div></div>`)
    + `<div class="row"><div>الوقت</div>${rsel(i,'when',REMW,r.when)}</div>`
    + (['beforeSunrise','beforeMaghrib','beforeFajr','afterIsha','friLast'].includes(r.when)?`<div class="row"><div>${r.when==='afterIsha'?'بعد الإقامة بـ':'قبله بـ'}</div>${rsel(i,'mins',[5,10,15,20,30,45,60,90,120].map(v=>[v,dg(v)+' دقيقة']),r.mins)}</div>`:'')
    + `<div class="row"><div>يتكرر</div>${rsel(i,'every',[[0,'مرة واحدة'],[5,'كل ٥ دقائق'],[10,'كل ١٠ دقائق'],[15,'كل ١٥ دقيقة'],[20,'كل ٢٠ دقيقة'],[30,'كل ٣٠ دقيقة'],[45,'كل ٤٥ دقيقة'],[60,'كل ساعة'],[120,'كل ساعتين']],r.every)}</div>`
    + `<div class="row"><div>الطريقة</div>${rsel(i,'how',[['screen','شاشة'],['sound','صوت'],['both','شاشة وصوت']],r.how)}</div>`
    + (r.how!=='sound'?`<div class="row"><div>مدة الشاشة</div>${rsel(i,'dur',[5,10,15,20,30,45,60].map(v=>[v,dg(v)+' ثانية']),r.dur)}</div>`:'')
    + (r.how!=='screen'?`<div class="row"><div>الصوت</div>${rsel(i,'snd',[['soft','رنّة ناعمة'],['rec','تسجيل'],['tts','نطق آلي']],r.snd)}</div>`+(r.snd==='rec'?`<div class="row"><div>التسجيل<span class="d">${r.rec?'موجود ✓':'لم يُسجّل'}</span></div><div style="display:flex;gap:6px">${ACT.record?`<button class="btn" data-rrec="${i}">🎙 تسجيل</button>`:''}<button class="btn" data-rfile="${i}">ملف</button></div></div>`:''):'')
-   + `<div class="row"><div></div><div style="display:flex;gap:6px"><button class="btn" data-rtest="${esc(r.id)}">▶ تجربة</button>${/^(salah|hour|kahf|sunnah|morning|evening)$/.test(r.id)?'':`<button class="btn r" data-rdel="${i}">حذف</button>`}</div></div>`
+   + `<div class="row"><div></div><div style="display:flex;gap:6px"><button class="btn" data-rtest="${esc(r.id)}">▶ تجربة</button>${/^(salah|hour|kahf|sunnah|morning|evening|lastTen)$/.test(r.id)?'':`<button class="btn r" data-rdel="${i}">حذف</button>`}</div></div>`
    + `</div>`:''}</div>`; }
 function rowCard(k, extra){ const o=openRow===k, r=rowOf2(k); return `<div class="elc${o?' open':''}"><button class="elh" data-lrow="${k}"><span>${LOOK_LBL[k]}</span><span class="els" style="font-size:14px">${esc(r.on===false?'معطّل':lkSummary(selOf2(k)))}</span><span class="ela">${o?'▾':'◂'}</span></button>${o?`<div class="elb">${extra||''}${selBlock(k)}</div>`:''}</div>`; }
 function body(){ secN=0; return body2(); }
@@ -158,7 +166,8 @@ function body2(){
     + sec('الحديث في الشاشة الرئيسية', sw('show.hadith','إظهاره','إذا أُطفئ يظهر الحديث مع شاشة الذكر فقط') + dim(c.show.hadith, stp('had.every','يتبدل كل',15,180,5,'ث')))
     + sec('نصوصي', customBody())
     + sec('النصوص الجاهزة', `<div class="row"><div>النصوص مختارة من «حصن المسلم» مع مصادرها. أطفئ ما لا تريد ظهوره.</div></div>` + txtList());
-  if(tab==='occ') return sec('التهاني', sw('occ.ramadan','رمضان','الإمساك والإفطار والتهنئة') + sw('occ.eid','عيد الفطر وعيد الأضحى') + stp('occ.greetEvery','التهنئة كل كم ظهور لشاشة الذكر',1,6,1,'') + sw('occ.deco','زينة المناسبات','قناديل وهلال في رمضان، وورود وألعاب نارية في عيد الفطر، وورود والكعبة في الأضحى') + sw('bg.occasion','خلفيات المناسبات في خلفياتي') + sw('bg.friday','لون مميز يوم الجمعة في خلفياتي'))
+  if(tab==='occ') return sec('التهاني', sw('occ.ramadan','رمضان','الإمساك والإفطار والتهنئة') + sw('occ.eid','عيد الفطر وعيد الأضحى') + stp('occ.greetEvery','التهنئة كل كم ظهور لشاشة الذكر',1,6,1,'') + sw('bg.occasion','خلفيات المناسبات في خلفياتي') + sw('bg.friday','لون مميز يوم الجمعة في خلفياتي'))
+    + sec('زينة المناسبات', sw('occ.deco','تشغيل الزينة','تظهر في أيامها فقط') + dim(c.occ.deco!==false, decoBody()))
     + sec('التذكير بالصيام', `<div class="row"><div>يظهر من مغرب اليوم السابق حتى الفجر</div></div>` + sw('occ.fasting.arafah','يوم عرفة') + sw('occ.fasting.tasua','تاسوعاء') + sw('occ.fasting.ashura','عاشوراء') + sw('occ.fasting.d11','الحادي عشر من محرم') + sw('occ.fasting.monthu','الاثنين والخميس') + sw('occ.fasting.white','الأيام البيض') + sw('occ.fasting.shawwal','ست من شوال'))
     + sec('التذكيرات', `<div class="row"><div><span class="d">تظهر على الشاشة أو بصوت أو بكليهما، في أوقاتها، وتتكرر حسب اختيارك.</span></div></div>` + (c.rem2||[]).map((r,i)=>remCard(r,i)).join('') + `<div class="row"><button class="btn p" id="remAdd">＋ إضافة تذكير جديد</button></div>`)
     + sec('معلومات البيت', sw('home.friHour','آخر ساعة من الجمعة','عدّ تنازلي قبل المغرب') + sw('home.ramCount','عدّاد الإفطار في رمضان') + sw('home.nightTimes','منتصف الليل والثلث الأخير','في شريط المواقيت') + sw('home.forecast','طقس اليوم','العظمى والصغرى واحتمال المطر في الشريط'))
@@ -294,6 +303,10 @@ function wire(){
   const ln=$('lkNext'); if(ln) ln.onclick=()=>{ if(REMOTE) ACT.cmd('lknext'); else lkNext(); setTimeout(redrawSettings,300); };
   const lp=$('lkPin'); if(lp) lp.onclick=()=>{ if(REMOTE) ACT.cmd('lkpin'); else lkPin(); setTimeout(redrawSettings,300); };
   const lu=$('lkUnhide'); if(lu) lu.onclick=()=>{ cfg.lk2.hidden=[]; lkCh(); };
+  // الزينة
+  S.querySelectorAll('[data-dopen]').forEach(e=>e.onclick=()=>{ openDeco = openDeco===e.dataset.dopen ? '' : e.dataset.dopen; redrawSettings(); });
+  S.querySelectorAll('[data-dk]').forEach(e=>e.onchange=()=>{ const [o,k]=e.dataset.dk.split('.'); cfg.deco[o]=cfg.deco[o]||{}; cfg.deco[o][k]=e.value; changed(); redrawSettings(); });
+  const dt=$('decoTest'); if(dt) dt.onclick=()=>{ if(REMOTE) ACT.cmd('deco'); else { closeSettings(); setTimeout(()=>decoShow(true),400); } };
   // التذكيرات
   const RR=i=>cfg.rem2[+i];
   S.querySelectorAll('[data-ropen]').forEach(e=>e.onclick=()=>{ openRem = openRem===e.dataset.ropen ? '' : e.dataset.ropen; redrawSettings(); });
@@ -348,7 +361,7 @@ function wire(){
   }, 350); }; }
   const ab=$('autoBtn'); if(ab) ab.onclick=()=>{ A&&A.openAutostart&&A.openAutostart(); };
   const sb=$('sysBtn'); if(sb) sb.onclick=()=>{ A&&A.openSettings&&A.openSettings(); };
-  const rb=$('resetBtn'); if(rb) rb.onclick=()=>{ if(confirm('إعادة كل الإعدادات؟')){ const loc=cfg.loc; cfg=clone(DEF); cfg._v=9; cfg.loc=loc; saveCfg(); redrawSettings(); applyAll(); } };
+  const rb=$('resetBtn'); if(rb) rb.onclick=()=>{ if(confirm('إعادة كل الإعدادات؟')){ const loc=cfg.loc; cfg=clone(DEF); cfg._v=10; cfg.loc=loc; saveCfg(); redrawSettings(); applyAll(); } };
   const xb=$('exitBtn'); if(xb) xb.onclick=()=>{ if(confirm('إغلاق شاشة ميقاتي؟')) A&&A.exitApp&&A.exitApp(); };
   const ub=$('unlinkBtn'); if(ub) ub.onclick=()=>{ if(confirm('إلغاء ربط كل الأجوال؟ ستحتاج مسح الرمز من جديد.')){ unlinkAll(); toast('أُلغي الربط — امسح الرمز الجديد'); setTimeout(redrawSettings,300); } };
   const fb=$('forgetBtn'); if(fb) fb.onclick=()=>{ if(confirm('فصل هذا الجوال عن الشاشة؟')) RemoteAct.forget(); };

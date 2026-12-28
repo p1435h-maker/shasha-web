@@ -803,40 +803,75 @@ function friDeco(){
   d.style.display='block';
   d.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><rect x="${i}" y="${i}" width="${W-2*i}" height="${H-2*i}" rx="${i*2}" fill="none" stroke="${g}" stroke-width="${Math.max(2,i*.35)}" stroke-opacity=".75"/><rect x="${i*2.2}" y="${i*2.2}" width="${W-4.4*i}" height="${H-4.4*i}" rx="${i*1.6}" fill="none" stroke="${g}" stroke-width="1" stroke-opacity=".45" stroke-dasharray="${i*.8} ${i*.6}"/>${st(W/2,i*1.1,r)}${st(W/2,H-i*1.1,r)}${st(i*1.1,H/2,r*.8)}${st(W-i*1.1,H/2,r*.8)}</svg>`;
 }
-// زينة المناسبات: قناديل وهلال في رمضان، وورود وألعاب نارية في عيد الفطر، وورود والكعبة في الأضحى
+// ================= زينة المناسبات =================
+// كل عنصر: fixed ظاهر طوال المناسبة، fade يظهر ويتلاشى، cross يعبر الشاشة، off إيقاف
+const DG='#F2C86B';
+const DECO_ITEMS={
+  ramadan:[['lanterns','القناديل',['fixed','fade','cross','off']],['moon','الهلال',['fixed','fade','off']],['stars','نجوم متلألئة',['fade','cross','off']]],
+  eid:[['flowers','الورود',['fixed','fade','cross','off']],['fireworks','الألعاب النارية',['fade','off']],['balloons','البالونات',['cross','fade','off']]],
+  adha:[['kaaba','الكعبة',['fixed','fade','off']],['flowers','الورود',['fixed','fade','cross','off']],['fireworks','الألعاب النارية',['fade','off']]]
+};
+window.DECO_ITEMS=DECO_ITEMS;
+const D_=(()=>{
+  const lantern=(s,ns)=>`${ns?'':`<line x1="0" y1="${-s*.6}" x2="0" y2="0" stroke="${DG}" stroke-width="${Math.max(1,s*.04)}" opacity=".8"/>`}<path d="M${-s*.18} 0 H${s*.18} L${s*.1} ${s*.12} H${-s*.1}Z" fill="${DG}"/><path d="M${-s*.3} ${s*.12} H${s*.3} L${s*.22} ${s*.72} H${-s*.22}Z" fill="#7A2E0E" stroke="${DG}" stroke-width="${s*.03}"/><path d="M${-s*.2} ${s*.2} H${s*.2} L${s*.14} ${s*.64} H${-s*.14}Z" fill="#FFD98A" class="glow"/><path d="M0 ${s*.2} V${s*.64} M${-s*.17} ${s*.42} H${s*.17}" stroke="#7A2E0E" stroke-width="${s*.025}"/><path d="M${-s*.22} ${s*.72} H${s*.22} L${s*.12} ${s*.86} H${-s*.12}Z" fill="${DG}"/><circle cy="${s*.93}" r="${s*.05}" fill="${DG}"/>`;
+  const moon=(s,id)=>`<defs><mask id="${id}"><rect x="${-s}" y="${-s}" width="${2*s}" height="${2*s}" fill="#fff"/><circle cx="${s*.45}" cy="${-s*.2}" r="${s*.88}" fill="#000"/></mask></defs><circle r="${s}" fill="#F7E3A1" mask="url(#${id})"/>`;
+  const star=(s)=>`<path d="M0 ${-s}L${s*.25} ${-s*.25}L${s} 0L${s*.25} ${s*.25}L0 ${s}L${-s*.25} ${s*.25}L${-s} 0L${-s*.25} ${-s*.25}Z" fill="#FFF3C4"/>`;
+  const flower=(s,c)=>{ let p=''; for(let i=0;i<6;i++) p+=`<ellipse cx="0" cy="${-s*.32}" rx="${s*.2}" ry="${s*.34}" fill="${c}" opacity=".92" transform="rotate(${i*60})"/>`; return p+`<circle r="${s*.17}" fill="#F7D774"/>`; };
+  const leaf=(s,r)=>`<path transform="rotate(${r})" d="M0 0 Q${s*.5} ${-s*.35} ${s} 0 Q${s*.5} ${s*.35} 0 0Z" fill="#3E8E5E" opacity=".9"/>`;
+  const bouquet=(s)=>`${leaf(s*.9,-30)}${leaf(s*.8,-80)}<g transform="translate(${s*.55} ${-s*.35})">${flower(s*.42,'#ED93B1')}</g><g transform="translate(${s*.1} ${-s*.75})">${flower(s*.36,'#F4C0D1')}</g><g transform="translate(${s*.85} ${-s*.85})">${flower(s*.3,'#FAECE7')}</g>`;
+  const firework=(r,c)=>{ let l=''; for(let i=0;i<14;i++){ const an=i*Math.PI/7; l+=`<line x1="${(Math.cos(an)*r*.25).toFixed(1)}" y1="${(Math.sin(an)*r*.25).toFixed(1)}" x2="${(Math.cos(an)*r).toFixed(1)}" y2="${(Math.sin(an)*r).toFixed(1)}" stroke="${c}" stroke-width="${Math.max(1.5,r*.04)}" stroke-linecap="round"/>`; } return l+`<circle r="${r*.08}" fill="#fff"/>`; };
+  const balloon=(s,c)=>`<path d="M0 ${s*.55} Q${-s*.08} ${s*.9} ${s*.05} ${s*1.25}" stroke="#ddd" stroke-width="1.2" fill="none"/><ellipse rx="${s*.36}" ry="${s*.46}" fill="${c}"/><ellipse cx="${-s*.12}" cy="${-s*.16}" rx="${s*.08}" ry="${s*.14}" fill="#fff" opacity=".45"/><path d="M${-s*.06} ${s*.46} L${s*.06} ${s*.46} L0 ${s*.56}Z" fill="${c}"/>`;
+  const kaaba=(s)=>`<path d="M0 ${-s*.62} L${s*.46} ${-s*.5} L${s*.46} ${s*.18} L0 ${s*.3}Z" fill="#141414"/><path d="M0 ${-s*.62} L${-s*.42} ${-s*.52} L${-s*.42} ${s*.16} L0 ${s*.3}Z" fill="#232323"/><path d="M0 ${-s*.62} L${s*.46} ${-s*.5} L0 ${-s*.4} L${-s*.42} ${-s*.52}Z" fill="#2c2c2c"/><path d="M0 ${-s*.38} L${s*.46} ${-s*.27} L${s*.46} ${-s*.19} L0 ${-s*.3}Z M0 ${-s*.38} L${-s*.42} ${-s*.29} L${-s*.42} ${-s*.21} L0 ${-s*.3}Z" fill="${DG}"/><path d="M${s*.14} ${-s*.12} L${s*.3} ${-s*.15} L${s*.3} ${s*.14} L${s*.14} ${s*.18}Z" fill="${DG}" opacity=".9"/><ellipse cx="0" cy="${s*.34}" rx="${s*.75}" ry="${s*.08}" fill="#000" opacity=".25"/>`;
+  return {lantern,moon,star,flower,bouquet,firework,balloon,kaaba};
+})();
+const decoMode=(occ,k)=>{ const o=occ==='adha'?'adha':occ==='eid'?'eid':'ramadan'; const v=cfg.deco&&cfg.deco[o]&&cfg.deco[o][k]; return v||(DECO_ITEMS[o].find(x=>x[0]===k)||[,,['off']])[2][0]; };
+const occKey=occ=>occ==='adha'?'adha':occ==='eid'?'eid':'ramadan';
 let occDecoKey='';
+// الطبقة الثابتة
 function occDeco(){
-  const occ=(cfg.occ.deco!==false && ph) ? occasionNow(Date.now()) : null, W=VW(), H=VH(), key=occ+'|'+W+'|'+H;
+  const occ=(cfg.occ.deco!==false && ph) ? occasionNow(Date.now()) : null, W=VW(), H=VH(), o=occ?occKey(occ):'';
+  const key=occ+'|'+W+'|'+H+'|'+JSON.stringify(cfg.deco&&cfg.deco[o]||{});
   let d=$('occDeco');
   if(!occ){ if(d) d.style.display='none'; occDecoKey=''; return; }
   if(!d){ d=document.createElement('div'); d.id='occDeco'; $('root').appendChild(d); }
   d.style.display='block'; if(key===occDecoKey) return; occDecoKey=key;
-  const m=Math.min(W,H), g='#F2C86B';
-  const lantern=(x,len,s,dl)=>`<g class="lnt" style="transform-origin:${x}px 0;animation-delay:${dl}s"><line x1="${x}" y1="0" x2="${x}" y2="${len}" stroke="${g}" stroke-width="${Math.max(1,s*.04)}" opacity=".8"/>
-    <g transform="translate(${x} ${len})"><path d="M${-s*.18} 0 H${s*.18} L${s*.1} ${s*.12} H${-s*.1}Z" fill="${g}"/>
-    <path d="M${-s*.3} ${s*.12} H${s*.3} L${s*.22} ${s*.72} H${-s*.22}Z" fill="#7A2E0E" stroke="${g}" stroke-width="${s*.03}"/>
-    <path d="M${-s*.2} ${s*.2} H${s*.2} L${s*.14} ${s*.64} H${-s*.14}Z" fill="#FFD98A" class="glow"/>
-    <path d="M0 ${s*.2} V${s*.64} M${-s*.17} ${s*.42} H${s*.17}" stroke="#7A2E0E" stroke-width="${s*.025}"/>
-    <path d="M${-s*.22} ${s*.72} H${s*.22} L${s*.12} ${s*.86} H${-s*.12}Z" fill="${g}"/><circle cy="${s*.93}" r="${s*.05}" fill="${g}"/></g></g>`;
-  const flower=(x,y,s,c)=>{ let p=''; for(let i=0;i<6;i++) p+=`<ellipse cx="0" cy="${-s*.32}" rx="${s*.2}" ry="${s*.34}" fill="${c}" opacity=".92" transform="rotate(${i*60})"/>`; return `<g transform="translate(${x} ${y})">${p}<circle r="${s*.17}" fill="#F7D774"/></g>`; };
-  const leaf=(x,y,s,r)=>`<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0 Q${s*.5} ${-s*.35} ${s} 0 Q${s*.5} ${s*.35} 0 0Z" fill="#3E8E5E" opacity=".9"/>`;
-  const bouquet=(x,y,s,flip)=>`<g transform="translate(${x} ${y}) scale(${flip?-1:1} 1)">${leaf(0,0,s*.9,-30)}${leaf(0,0,s*.8,-80)}${flower(s*.55,-s*.35,s*.42,'#ED93B1')}${flower(s*.1,-s*.75,s*.36,'#F4C0D1')}${flower(s*.85,-s*.85,s*.3,'#FAECE7')}</g>`;
-  const firework=(x,y,r,c,dl)=>{ let l=''; for(let i=0;i<14;i++){ const an=i*Math.PI/7; l+=`<line x1="${(Math.cos(an)*r*.25).toFixed(1)}" y1="${(Math.sin(an)*r*.25).toFixed(1)}" x2="${(Math.cos(an)*r).toFixed(1)}" y2="${(Math.sin(an)*r).toFixed(1)}" stroke="${c}" stroke-width="${Math.max(1.5,r*.04)}" stroke-linecap="round"/>`; } return `<g transform="translate(${x} ${y})"><g class="fw" style="animation-delay:${dl}s">${l}<circle r="${r*.08}" fill="#fff"/></g></g>`; };
-  const kaaba=(x,y,s)=>`<g transform="translate(${x} ${y})"><path d="M0 ${-s*.62} L${s*.46} ${-s*.5} L${s*.46} ${s*.18} L0 ${s*.3}Z" fill="#141414"/><path d="M0 ${-s*.62} L${-s*.42} ${-s*.52} L${-s*.42} ${s*.16} L0 ${s*.3}Z" fill="#232323"/><path d="M0 ${-s*.62} L${s*.46} ${-s*.5} L0 ${-s*.4} L${-s*.42} ${-s*.52}Z" fill="#2c2c2c"/>
-    <path d="M0 ${-s*.38} L${s*.46} ${-s*.27} L${s*.46} ${-s*.19} L0 ${-s*.3}Z M0 ${-s*.38} L${-s*.42} ${-s*.29} L${-s*.42} ${-s*.21} L0 ${-s*.3}Z" fill="${g}"/>
-    <path d="M${s*.14} ${-s*.12} L${s*.3} ${-s*.15} L${s*.3} ${s*.14} L${s*.14} ${s*.18}Z" fill="${g}" opacity=".9"/><ellipse cx="0" cy="${s*.34}" rx="${s*.75}" ry="${s*.08}" fill="#000" opacity=".25"/></g>`;
-  let svg='';
-  if(occ==='ramadan'){
-    const s=m*.11, xs=W>H?[.04,.1,.9,.96]:[.06,.15,.85,.94], ls=[.13,.05,.05,.13];
-    xs.forEach((f,i)=>{ svg+=lantern(W*f, ls[i]*H, s*(i===0||i===3?1:.82), (i*.7).toFixed(1)); });
-    const r=m*.045, cx=W*.27, cy=H*.07; svg+=`<defs><mask id="mcut"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="${cx+r*.45}" cy="${cy-r*.2}" r="${r*.88}" fill="#000"/></mask></defs><circle cx="${cx}" cy="${cy}" r="${r}" fill="#F7E3A1" mask="url(#mcut)" opacity=".9"/>`;
+  const m=Math.min(W,H), fixed=k=>decoMode(occ,k)==='fixed'; let svg='';
+  if(o==='ramadan'){
+    if(fixed('lanterns')){ const s=m*.11, xs=W>H?[.04,.1,.9,.96]:[.06,.15,.85,.94], ls=[.13,.05,.05,.13]; xs.forEach((f,i)=>{ const x=W*f, y=ls[i]*H, sc=(i===0||i===3?1:.82); svg+=`<g class="lnt" style="transform-origin:${x}px 0;animation-delay:${i*.7}s"><line x1="${x}" y1="0" x2="${x}" y2="${y}" stroke="${DG}" stroke-width="1.5" opacity=".8"/><g transform="translate(${x} ${y})">${D_.lantern(s*sc)}</g></g>`; }); }
+    if(fixed('moon')) svg+=`<g transform="translate(${W*.27} ${H*.07})" opacity=".9">${D_.moon(m*.045,'mcutF')}</g>`;
   } else {
     const by=H*.9, bs=m*.18;
-    if(occ==='eid'){ svg+=bouquet(m*.01, by, bs, false)+bouquet(W-m*.01, by, bs, true)+firework(W*.16,H*.14,m*.1,'#F2C86B',0)+firework(W*.84,H*.1,m*.09,'#ED93B1',1.1)+firework(W*.5,H*.2,m*.07,'#85B7EB',2.2); }
-    else svg+=kaaba(m*.13, by-m*.02, m*.16)+bouquet(W-m*.01, by, bs, true);
+    if(fixed('flowers')){ svg+=`<g transform="translate(${W-m*.01} ${by}) scale(-1 1)">${D_.bouquet(bs)}</g>`; if(o==='eid' || !fixed('kaaba')) svg+=`<g transform="translate(${m*.01} ${by})">${D_.bouquet(bs)}</g>`; }
+    if(o==='adha' && fixed('kaaba')) svg+=`<g transform="translate(${m*.13} ${by-m*.02})">${D_.kaaba(m*.16)}</g>`;
   }
   d.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">${svg}</svg>`;
 }
+// العروض المتحركة: تظهر كل فترة ثم تختفي
+let nextDecoShow=Date.now()+15000;
+function decoShow(force){
+  const now=Date.now(), occ=(cfg.occ.deco!==false && ph && !nightOn) ? occasionNow(now) : null;
+  if(!occ || (!force && (now<nextDecoShow || (ph.phase!=='normal'&&ph.phase!=='iqwait')))) return;
+  nextDecoShow=now+Math.max(1,(cfg.deco&&cfg.deco.every)||3)*60000;
+  const o=occKey(occ), W=VW(), H=VH(), m=Math.min(W,H), R=Math.random;
+  let a=$('occAnim'); if(!a){ a=document.createElement('div'); a.id='occAnim'; $('root').appendChild(a); }
+  let svg=''; const dur=14;
+  const cross=(draw,n,dir)=>{ for(let i=0;i<n;i++){ const s=m*(.07+R()*.06), x=W*(.08+R()*.84), y=H*(.1+R()*.8), dl=(R()*5).toFixed(1), d2=(dur-3+R()*4).toFixed(1);
+      const from = dir==='up' ? `translate(${x}px,${H+s*2}px)` : `translate(${W+s*2}px,${y}px)`, to = dir==='up' ? `translate(${x+(R()-.5)*m*.3}px,${-s*2}px)` : `translate(${-s*2}px,${y+(R()-.5)*m*.3}px)`;
+      svg+=`<g class="dx" style="--f:${from};--t:${to};animation-duration:${d2}s;animation-delay:${dl}s"><g class="spin">${draw(s,i)}</g></g>`; } };
+  const fade=(draw,n,cls)=>{ for(let i=0;i<n;i++){ const s=m*(.06+R()*.07), x=W*(.12+R()*.76), y=H*(.08+R()*.5), dl=(R()*(dur-4)).toFixed(1); svg+=`<g transform="translate(${x} ${y})"><g class="${cls||'df'}" style="animation-delay:${dl}s">${draw(s,i)}</g></g>`; } };
+  const BC=['#ED93B1','#85B7EB','#F2C86B','#5DCAA5','#F0997B'];
+  const items=DECO_ITEMS[o];
+  items.forEach(([k])=>{ const md=decoMode(occ,k); if(md!=='fade'&&md!=='cross') return;
+    const draw = k==='lanterns'?s=>D_.lantern(s,true) : k==='moon'?(s,i)=>D_.moon(s*.8,'mA'+i+now) : k==='stars'?s=>D_.star(s*.35) : k==='flowers'?(s,i)=>D_.flower(s*.5,BC[i%5]) : k==='fireworks'?(s,i)=>D_.firework(s*1.4,BC[i%5]) : k==='balloons'?(s,i)=>D_.balloon(s,BC[i%5]) : s=>D_.kaaba(s*1.6);
+    const n = k==='moon'||k==='kaaba'?1 : k==='fireworks'?6 : k==='stars'?(md==='cross'?5:12) : 7;
+    if(md==='cross') cross(draw, n, k==='flowers'||k==='stars'?'side':'up'); else fade(draw, n, k==='fireworks'?'fw':'df');
+  });
+  if(!svg) return;
+  a.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">${svg}</svg>`; a.style.display='block';
+  clearTimeout(a._t); a._t=setTimeout(()=>{ a.innerHTML=''; a.style.display='none'; }, (dur+6)*1000);
+}
+window.decoShow=decoShow;
+setInterval(()=>decoShow(false), 5000);
 // ---------------- التذكيرات ----------------
 const FRI_SUNNAH=[
   {t:'إِذَا جَاءَ أَحَدُكُمُ الْجُمُعَةَ فَلْيَغْتَسِلْ', s:'متفق عليه'},
@@ -845,11 +880,23 @@ const FRI_SUNNAH=[
   {t:'إِذَا قُلْتَ لِصَاحِبِكَ يَوْمَ الْجُمُعَةِ: أَنْصِتْ، وَالْإِمَامُ يَخْطُبُ، فَقَدْ لَغَوْتَ', s:'متفق عليه'},
   {t:'مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ', s:'رواه الحاكم والبيهقي وصححه الألباني'}
 ];
-const REM_WHEN={friday:'طوال يوم الجمعة', friLast:'آخر ساعة من الجمعة', beforeSunrise:'قبل الشروق', beforeMaghrib:'قبل الغروب', beforeFajr:'قبل الفجر', afterIsha:'بعد العشاء'};
+const LASTTEN=[
+  {t:'تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الْأَوَاخِرِ مِنْ رَمَضَانَ', s:'رواه البخاري'},
+  {t:'كَانَ رَسُولُ اللَّهِ ﷺ إِذَا دَخَلَ الْعَشْرُ أَحْيَا اللَّيْلَ، وَأَيْقَظَ أَهْلَهُ، وَجَدَّ وَشَدَّ الْمِئْزَرَ', s:'متفق عليه'},
+  {t:'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي', s:'رواه الترمذي وصححه الألباني'}
+];
+const ODD={t:'مَنْ قَامَ لَيْلَةَ الْقَدْرِ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ', s:'متفق عليه'};
+// ليلة من العشر الأواخر: من مغرب اليوم ٢٠-٢٩ رمضان إلى فجر الغد؛ رقم الليلة = اليوم + ١
+function tenNight(now){
+  for(const off of [0,-1]){ const D=dayOf(now,off), N=dayOf(now,off+1); if(D.h.m===9 && D.h.d>=20 && D.h.d<=29 && now>=D.t[4] && now<N.t[0]) return {night:D.h.d+1, start:D.t[4], end:N.t[0]}; }
+  return null;
+}
+const REM_WHEN={lastTen:'ليالي العشر الأواخر', oddNights:'الليالي الوترية من العشر', friday:'طوال يوم الجمعة', friLast:'آخر ساعة من الجمعة', beforeSunrise:'قبل الشروق', beforeMaghrib:'قبل الغروب', beforeFajr:'قبل الفجر', afterIsha:'بعد العشاء'};
 window.REM_WHEN=REM_WHEN;
 // نافذة كل تذكير اليوم: [البداية، النهاية]
 function remWindow(r, now){
   const D=dayOf(now,0), t=D.t, m=Math.max(0,r.mins||0)*60000;
+  if(r.when==='lastTen'||r.when==='oddNights'){ const n=tenNight(now); if(!n || (r.when==='oddNights' && n.night%2===0)) return null; return [n.start+30*60000, n.end]; }
   if(r.when==='friday') return D.wd===5?[t[0],t[4]]:null;
   if(r.when==='friLast') return D.wd===5?[t[4]-Math.max(m,60000),t[4]]:null;
   if(r.when==='beforeSunrise') return [t[1]-m,t[1]];
@@ -859,9 +906,12 @@ function remWindow(r, now){
   return null;
 }
 let remUntil=0, remSeen={};
+const TIME_NOW_NIGHT=()=>tenNight(Date.now());
 function remContent(r, k){
   if(r.kind==='morning'){ const L=CONTENT.morning; const x=L[k%L.length]; return {top:r.title||'أذكار الصباح', t:x.t, s:x.s}; }
   if(r.kind==='evening'){ const L=CONTENT.evening; const x=L[k%L.length]; return {top:r.title||'أذكار المساء', t:x.t, s:x.s}; }
+  if(r.kind==='lastTen'){ const n=TIME_NOW_NIGHT(), odd=n&&n.night%2===1; const x = odd && k%2===0 ? ODD : LASTTEN[k%LASTTEN.length];
+    return {top:(r.title||'العشر الأواخر')+(n?' — ليلة '+dg(n.night)+(odd?' (وترية)':''):''), t:x.t, s:x.s}; }
   if(r.kind==='friSunnah'){ const x=FRI_SUNNAH[k%FRI_SUNNAH.length]; return {top:r.title||'من سنن الجمعة', t:x.t, s:x.s}; }
   return {top:r.title||'تذكير', t:r.text||r.title, s:r.src||''};
 }
@@ -899,6 +949,7 @@ function runCmd(c){
   else if(c.type==='preview'){ let i=0; const L=cfg.bg.fav.slice(0,12); const iv=setInterval(()=>{ if(i>=L.length){ clearInterval(iv); previewBg=null; applyBg(true); return; } previewBg=L[i++]; previewUntil=Date.now()+3000; applyBg(true); }, 2500); }
   else if(c.type==='test') testTone(c.arg);
   else if(c.type==='lknext') lkNext();
+  else if(c.type==='deco') decoShow(true);
   else if(c.type==='lkpin') lkPin();
   else if(c.type==='rem'){ const r=(cfg.rem2||[]).find(x=>x.id===c.arg); if(r){ const x=remContent(r,0); if(r.how!=='sound'){ showFull('rem', x.top, x.t, x.s); remUntil=Date.now()+Math.max(5,r.dur||15)*1000; } if(r.how!=='screen') remSound(r); } }
 }
