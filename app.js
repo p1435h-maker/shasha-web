@@ -388,7 +388,7 @@ function render(){
   if(needFit) fitAll();
 }
 function minuteTasks(now){
-  if(window.tplLookChanged && tplLookChanged(now)){ layout(); window.tplApply&&tplApply(); applyBg(true); }
+  if(window.tplLookChanged && tplLookChanged(now)) swapLook();
   applyBg();
   marquee(now);
   ramadanBlk(now);
@@ -540,7 +540,8 @@ function phaseLayers(now){
     return;
   }
   if(p==='iqwait'){ hideFull(); return; }
-  // الوضع العادي: شاشة الأذكار الدورية
+  // الوضع العادي: التذكيرات ثم شاشة الأذكار الدورية
+  if(!(dhikrUntil && now<dhikrUntil) && reminders(now)) return;
   if(dhikrUntil && now<dhikrUntil) return;
   if(dhikrUntil && now>=dhikrUntil){ dhikrUntil=0; hideFull(); }
   const blocked = !cfg.dhikr.on || (ph.nextAdhan && ph.nextAdhan.t-now<10*60000) || $('settings').classList.contains('on') || $('lock').classList.contains('on');
@@ -778,6 +779,79 @@ function fetchMedia(){
     applyBg(true);
   }).catch(()=>{}); });
 }
+// تبديل الخلفية بتلاشٍ هادئ
+let swapping=false;
+function swapLook(){
+  const go=()=>{ layout(); window.tplApply&&tplApply(); applyBg(true); friDeco(); };
+  if(!cfg.lk2.fade || swapping || window.PREVIEW){ go(); return; }
+  swapping=true; document.body.classList.add('lkfade');
+  setTimeout(()=>{ go(); requestAnimationFrame(()=>{ document.body.classList.remove('lkfade'); swapping=false; }); }, 700);
+}
+window.swapLook=swapLook;
+// «التالي» و«تثبيت الحالية»
+function lkNext(){ cfg.lk2.pin=''; cfg.lk2.skip=(cfg.lk2.skip||0)+1; saveCfg(); swapLook(); }
+function lkPin(){ cfg.lk2.pin = cfg.lk2.pin ? '' : (window.lookCurId?lookCurId():''); saveCfg(); swapLook(); }
+window.lkNext=lkNext; window.lkPin=lkPin;
+// زخرفة الجمعة: إطار ذهبي ونجوم صغيرة حول الشاشة
+function friDeco(){
+  let d=$('friDeco'); const on=cfg.friDeco && ph && dayOf(Date.now(),0).wd===5;
+  if(!on){ if(d) d.style.display='none'; return; }
+  if(!d){ d=document.createElement('div'); d.id='friDeco'; $('root').appendChild(d); }
+  const W=VW(), H=VH(), g='#E9C46A', i=Math.min(W,H)*.012, st=(x,y,r)=>`<path d="M${x} ${y-r}L${x+r*.3} ${y-r*.3}L${x+r} ${y}L${x+r*.3} ${y+r*.3}L${x} ${y+r}L${x-r*.3} ${y+r*.3}L${x-r} ${y}L${x-r*.3} ${y-r*.3}Z" fill="${g}"/>`;
+  const r=Math.min(W,H)*.018;
+  d.style.display='block';
+  d.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><rect x="${i}" y="${i}" width="${W-2*i}" height="${H-2*i}" rx="${i*2}" fill="none" stroke="${g}" stroke-width="${Math.max(2,i*.35)}" stroke-opacity=".75"/><rect x="${i*2.2}" y="${i*2.2}" width="${W-4.4*i}" height="${H-4.4*i}" rx="${i*1.6}" fill="none" stroke="${g}" stroke-width="1" stroke-opacity=".45" stroke-dasharray="${i*.8} ${i*.6}"/>${st(W/2,i*1.1,r)}${st(W/2,H-i*1.1,r)}${st(i*1.1,H/2,r*.8)}${st(W-i*1.1,H/2,r*.8)}</svg>`;
+}
+// ---------------- التذكيرات ----------------
+const FRI_SUNNAH=[
+  {t:'إِذَا جَاءَ أَحَدُكُمُ الْجُمُعَةَ فَلْيَغْتَسِلْ', s:'متفق عليه'},
+  {t:'لَا يَغْتَسِلُ رَجُلٌ يَوْمَ الْجُمُعَةِ، وَيَتَطَهَّرُ مَا اسْتَطَاعَ مِنْ طُهْرٍ، وَيَدَّهِنُ مِنْ دُهْنِهِ، أَوْ يَمَسُّ مِنْ طِيبِ بَيْتِهِ … إِلَّا غُفِرَ لَهُ مَا بَيْنَهُ وَبَيْنَ الْجُمُعَةِ الْأُخْرَى', s:'رواه البخاري'},
+  {t:'مَنِ اغْتَسَلَ يَوْمَ الْجُمُعَةِ ثُمَّ رَاحَ فِي السَّاعَةِ الْأُولَى فَكَأَنَّمَا قَرَّبَ بَدَنَةً', s:'متفق عليه'},
+  {t:'إِذَا قُلْتَ لِصَاحِبِكَ يَوْمَ الْجُمُعَةِ: أَنْصِتْ، وَالْإِمَامُ يَخْطُبُ، فَقَدْ لَغَوْتَ', s:'متفق عليه'},
+  {t:'مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ', s:'رواه الحاكم والبيهقي وصححه الألباني'}
+];
+const REM_WHEN={friday:'طوال يوم الجمعة', friLast:'آخر ساعة من الجمعة', beforeSunrise:'قبل الشروق', beforeMaghrib:'قبل الغروب', beforeFajr:'قبل الفجر', afterIsha:'بعد العشاء'};
+window.REM_WHEN=REM_WHEN;
+// نافذة كل تذكير اليوم: [البداية، النهاية]
+function remWindow(r, now){
+  const D=dayOf(now,0), t=D.t, m=Math.max(0,r.mins||0)*60000;
+  if(r.when==='friday') return D.wd===5?[t[0],t[4]]:null;
+  if(r.when==='friLast') return D.wd===5?[t[4]-Math.max(m,60000),t[4]]:null;
+  if(r.when==='beforeSunrise') return [t[1]-m,t[1]];
+  if(r.when==='beforeMaghrib') return [t[4]-m,t[4]];
+  if(r.when==='beforeFajr') return [t[0]-m,t[0]];
+  if(r.when==='afterIsha') return [t[5]+(cfg.iq.isha||0)*60000+m, t[5]+(cfg.iq.isha||0)*60000+m+3600000];
+  return null;
+}
+let remUntil=0, remSeen={};
+function remContent(r, k){
+  if(r.kind==='morning'){ const L=CONTENT.morning; const x=L[k%L.length]; return {top:r.title||'أذكار الصباح', t:x.t, s:x.s}; }
+  if(r.kind==='evening'){ const L=CONTENT.evening; const x=L[k%L.length]; return {top:r.title||'أذكار المساء', t:x.t, s:x.s}; }
+  if(r.kind==='friSunnah'){ const x=FRI_SUNNAH[k%FRI_SUNNAH.length]; return {top:r.title||'من سنن الجمعة', t:x.t, s:x.s}; }
+  return {top:r.title||'تذكير', t:r.text||r.title, s:r.src||''};
+}
+function remSound(r){
+  if(r.snd==='rec' && r.rec) playFile(r.rec);
+  else if(r.snd==='tts' && A && A.speak && !muted()) { try{ A.speak((r.title||'')+'. '+(r.kind==='text'?r.text:'')); }catch(e){} }
+  else SND.soft();
+}
+// يعيد true إذا عُرض تذكير الآن
+function reminders(now){
+  if(remUntil && now<remUntil) return true;
+  if(remUntil && now>=remUntil){ remUntil=0; hideFull(); }
+  if(!cfg.rem2 || $('settings').classList.contains('on') || $('lock').classList.contains('on')) return false;
+  for(const r of cfg.rem2){
+    if(!r.on) continue; const w=remWindow(r, now); if(!w || now<w[0] || now>=w[1]) continue;
+    const ev=Math.max(1,r.every||30)*60000, k=Math.floor((now-w[0])/ev), key=r.id+'|'+w[0]+'|'+k;
+    if(remSeen[key]) continue; remSeen[key]=1;
+    if(r.every===0 && k>0) continue;
+    const c=remContent(r, k+Math.floor(w[0]/86400000));
+    if(r.how!=='sound'){ showFull('rem', c.top, c.t, c.s); remUntil=now+Math.max(5,r.dur||15)*1000; nextDhikr=Math.max(nextDhikr, remUntil+20000); }
+    if(r.how!=='screen') remSound(r);
+    return r.how!=='sound';
+  }
+  return false;
+}
 function runCmd(c){
   if(!c || !c.id || c.id===lastCmd) return; lastCmd=c.id; kv('lastcmd', c.id);
   if(Date.now()-(c.t||0) > 120000) return;
@@ -789,6 +863,9 @@ function runCmd(c){
   else if(c.type==='vr') playVR();
   else if(c.type==='preview'){ let i=0; const L=cfg.bg.fav.slice(0,12); const iv=setInterval(()=>{ if(i>=L.length){ clearInterval(iv); previewBg=null; applyBg(true); return; } previewBg=L[i++]; previewUntil=Date.now()+3000; applyBg(true); }, 2500); }
   else if(c.type==='test') testTone(c.arg);
+  else if(c.type==='lknext') lkNext();
+  else if(c.type==='lkpin') lkPin();
+  else if(c.type==='rem'){ const r=(cfg.rem2||[]).find(x=>x.id===c.arg); if(r){ const x=remContent(r,0); if(r.how!=='sound'){ showFull('rem', x.top, x.t, x.s); remUntil=Date.now()+Math.max(5,r.dur||15)*1000; } if(r.how!=='screen') remSound(r); } }
 }
 function ping(){ Sync.put('/ping', {t:Date.now(), v:WEB_VER, apk:(A&&A.version)?A.version():'', loc:cfg.loc.name, w:Math.round(VW()), h:Math.round(VH())}).catch(()=>{}); }
 function startSync(){
@@ -819,7 +896,7 @@ function applyAll(){
   dayCache={};
   try{ A&&A.setOrientation(cfg.orient); }catch(e){}
   layout(); applyBg(true); minuteTasks(Date.now());
-  window.tplApply&&tplApply(); layout(); applyBg(true);
+  window.tplApply&&tplApply(); layout(); applyBg(true); friDeco();
   $('date').textContent=dateText(Date.now());
   $('clock').innerHTML=''; $('clock')._k=''; $('rem').innerHTML='';
   if(cfg.show.hadith) hadithBox();

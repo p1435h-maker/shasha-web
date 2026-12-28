@@ -1,7 +1,7 @@
 // شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
 // AboEliasEduApps-AEEA
 'use strict';
-const WEB_VER = '8';
+const WEB_VER = '9';
 const A = window.Android || null;
 const $ = id => document.getElementById(id);
 const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
@@ -18,6 +18,21 @@ const DEF = {
   tpl: 'rawdah', rw: {home:'بيتنا العامر', ann:'', nameFont:'', numFont:'', labelFont:'', verse:true, en:false},
   // المظهر: الشكل الأساسي (t:قالب أو c لخلفياتي) + طريقة المعلومات + مظهر خاص لكل وقت ومناسبة
   look: {base:'t:rawdah', info:'mine', per:{fajr:'', dhuhr:'', asr:'', maghrib:'', isha:'', ramadan:'', eid:'', friday:''}},
+  // الخلفيات والقوالب (الإصدار ٩): طريقة التغيير، والاختيار شجرة رموز، والمعلومات: normal عادية، tpl القوالب، auto حسب الخلفية، mix خلط
+  lk2: {mode:'prayer', every:30, all:{sel:['all'], info:'auto'},
+    per:{fajr:{sel:[], info:'auto'}, dhuhr:{sel:[], info:'auto'}, asr:{sel:[], info:'auto'}, maghrib:{sel:[], info:'auto'}, isha:{sel:[], info:'auto'}},
+    occ:{ramadan:{on:false, sel:['all'], info:'auto'}, eid:{on:false, sel:['all'], info:'auto'}, friday:{on:false, sel:['all'], info:'auto'}},
+    noRepeat:true, dayNight:false, fade:true, hidden:[], pin:'', skip:0},
+  // التذكيرات: when = friday | friLast | beforeSunrise | beforeMaghrib | beforeFajr | afterIsha ؛ how = screen | sound | both ؛ snd = soft | rec | tts ؛ kind = text | morning | evening | friSunnah
+  rem2: [
+    {id:'salah', on:true, title:'الصلاة على النبي ﷺ', text:'إِنَّ مِنْ أَفْضَلِ أَيَّامِكُمْ يَوْمَ الْجُمُعَةِ … فَأَكْثِرُوا عَلَيَّ مِنَ الصَّلَاةِ فِيهِ، فَإِنَّ صَلَاتَكُمْ مَعْرُوضَةٌ عَلَيَّ', src:'رواه أبو داود', kind:'text', when:'friday', mins:0, every:30, dur:15, how:'screen', snd:'soft', rec:''},
+    {id:'hour', on:true, title:'ساعة الاستجابة', text:'فَالْتَمِسُوهَا آخِرَ سَاعَةٍ بَعْدَ الْعَصْرِ', src:'رواه أبو داود والنسائي', kind:'text', when:'friLast', mins:60, every:20, dur:15, how:'screen', snd:'soft', rec:''},
+    {id:'kahf', on:true, title:'سورة الكهف', text:'مَنْ قَرَأَ سُورَةَ الْكَهْفِ يَوْمَ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ', src:'رواه الحاكم والبيهقي وصححه الألباني', kind:'text', when:'friday', mins:0, every:60, dur:15, how:'screen', snd:'soft', rec:''},
+    {id:'sunnah', on:true, title:'من سنن الجمعة', text:'', src:'', kind:'friSunnah', when:'friday', mins:0, every:45, dur:15, how:'screen', snd:'soft', rec:''},
+    {id:'morning', on:true, title:'أذكار الصباح', text:'', src:'', kind:'morning', when:'beforeSunrise', mins:45, every:15, dur:20, how:'screen', snd:'soft', rec:''},
+    {id:'evening', on:true, title:'أذكار المساء', text:'', src:'', kind:'evening', when:'beforeMaghrib', mins:45, every:15, dur:20, how:'screen', snd:'soft', rec:''}
+  ],
+  friDeco: true,
   // الخلفيات والقوالب: واحد للجميع أو لكل صلاة؛ المصدر: pick محدد، rTpl عشوائي من القوالب، rMine عشوائي من خلفياتي، rAll عشوائي من الكل، base كالأساسي
   lk: {mode:'all', change:'prayer', every:30, all:{src:'pick', id:'t:rawdah', info:'mine'},
     per:{fajr:{src:'base',id:'',info:'mine'}, dhuhr:{src:'base',id:'',info:'mine'}, asr:{src:'base',id:'',info:'mine'}, maghrib:{src:'base',id:'',info:'mine'}, isha:{src:'base',id:'',info:'mine'}, ramadan:{src:'base',id:'',info:'mine'}, eid:{src:'base',id:'',info:'mine'}, friday:{src:'base',id:'',info:'mine'}}},
@@ -56,14 +71,15 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let cfg;
 function merge(d, s){ if(!s||typeof s!=='object'||Array.isArray(s)) return s===undefined?d:s; if(Array.isArray(d)) return Array.isArray(s)?s:d; const o={}; for(const k in d) o[k]=(k in s)?merge(d[k],s[k]):d[k]; for(const k in s) if(!(k in d)) o[k]=s[k]; return o; }
 function rawLoad(){ let s=null; try{ if(A&&A.load) s=A.load('cfg'); }catch(e){} if(!s){ try{ s=localStorage.getItem('shasha_cfg'); }catch(e){} } return s; }
-function loadCfg(){ try{ const raw=JSON.parse(rawLoad()||'{}'); cfg=merge(clone(DEF), raw); if(Object.keys(raw).length) migrate(cfg); else cfg._v=8; }catch(e){ cfg=clone(DEF); cfg._v=8; } }
+function loadCfg(){ try{ const raw=JSON.parse(rawLoad()||'{}'); cfg=merge(clone(DEF), raw); if(Object.keys(raw).length) migrate(cfg); else cfg._v=9; }catch(e){ cfg=clone(DEF); cfg._v=9; } }
 // ترحيل الإعدادات القديمة إلى الترتيب الجديد دون فقد شيء
 function migrate(c){
   const v=c._v||0;
-  if(v>=8) return c;
+  if(v>=9) return c;
   if(v<6) mig6(c);
   if(v<7) mig7(c);
-  mig8(c); return c;
+  if(v<8) mig8(c);
+  mig9(c); return c;
 }
 function mig6(c){
   c.look.base = c.tpl==='classic' ? 'c' : 't:'+(c.tpl||'rawdah');
@@ -94,6 +110,19 @@ function mig8(c){ // من «الشكل الأساسي ومظهر كل وقت» �
   for(const k in c.lk.per){ const v=typeof P[k]==='string'?P[k]:''; if(v){ c.lk.per[k]=conv(v); if(!['ramadan','eid','friday'].includes(k)) any=true; } else c.lk.per[k]={src:'base',id:'',info}; }
   c.lk.mode=any?'per':'all';
   c._v=8;
+}
+function mig9(c){ // إلى الأوضاع الأربعة وشجرة الاختيار
+  const L=c.lk, N=c.lk2;
+  const selOf=r=>!r||r.src==='base'?[]: r.src==='pick'?[r.id||'t:rawdah'] : r.src==='rTpl'?['cat:tpl'] : r.src==='rMine'?['cat:fav'] : ['all'];
+  const infoOf=r=>r&&r.info==='tpl'?'tpl':'normal';
+  N.all={sel:selOf(L.all), info:infoOf(L.all)};
+  const rnd=L.all.src!=='pick' || Object.values(L.per).some(r=>r.src&&r.src[0]==='r');
+  if(L.mode==='per'){ N.mode='custom'; ['fajr','dhuhr','asr','maghrib','isha'].forEach(k=>{ const r=L.per[k]; N.per[k]={sel:selOf(r), info:r&&r.src!=='base'?infoOf(r):N.all.info}; }); }
+  else N.mode = !rnd ? 'fixed' : (L.change==='time'?'time':'prayer');
+  N.every=L.every||30;
+  ['ramadan','eid','friday'].forEach(k=>{ const r=L.per[k]; if(r&&r.src&&r.src!=='base') N.occ[k]={on:true, sel:selOf(r), info:infoOf(r)}; });
+  if(c.home && c.home.kahf===false) c.rem2.forEach(x=>{ if(x.id==='kahf') x.on=false; });
+  c._v=9;
 }
 function storeCfgLocal(){ const s=JSON.stringify(cfg); try{ localStorage.setItem('shasha_cfg', s); }catch(e){} try{ A&&A.store&&A.store('cfg', s); }catch(e){} }
 function saveCfg(){ cfg._ts=Date.now(); cfg._by=CLIENT; storeCfgLocal(); if(window.onCfgSaved) onCfgSaved(); }

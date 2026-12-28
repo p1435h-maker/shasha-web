@@ -6,6 +6,7 @@ const REMOTE=!!window.REMOTE_MODE;
 const TABS=[['look','المظهر'],['el','العناصر'],['times','المواقيت والإقامة'],['sound','الأصوات'],['dhikr','الأذكار'],['occ','المناسبات والبيت'],['night','الليل والنبضة'],['sys','الجوال والنظام']];
 let tab='look', galPal=0, galKind='p', reviewList=[], openPer='';
 const CHANGELOG=[
+  ['1.9','أربع طرق لتغيير الخلفيات: عشوائي مع كل صلاة، أو كل فترة زمنية، أو ثابت لكل الصلوات، أو مخصص لكل صلاة. واختيار الخلفيات من شجرة: الكل أو القوالب أو الخاصة أو المفضلة، ثم فئة أصغر كاللون أو نوع الصور، ثم خلفيات بعينها. والمعلومات: العادية أو القوالب أو حسب الخلفية أو خلط. وبلا تكرار، وفاتحة نهارًا وداكنة ليلًا، وانتقال ناعم، وإخفاء خلفية من العشوائي، وزرّا «التالي» و«تثبيت الحالية». وتذكيرات قابلة للتخصيص (شاشة أو صوت أو كلاهما، والوقت والتكرار والمدة): الصلاة على النبي ﷺ يوم الجمعة، وساعة الاستجابة، وسورة الكهف، وسنن الجمعة، وأذكار الصباح قبل الشروق والمساء قبل الغروب، وإضافة تذكير جديد. وزخرفة ذهبية يوم الجمعة.'],
   ['1.8','اختيار الخلفية أو القالب لكل صلاة ولرمضان والعيدين والجمعة، أو اختيار واحد لجميع الصلوات، مع «معلوماتي» أو «معلومات القالب» لكل وقت على حدة. والعشوائي من القوالب أو من خلفياتي أو من كل الخلفيات والقوالب بلا استثناء، يتبدّل مع كل صلاة أو كل فترة زمنية، ولون الكتابة يتبع كل خلفية ليبرز عليها. وخلفيات القوالب صارت خلفيات عامة تُستعمل مع معلوماتي.'],
   ['1.7','اسم المكان أعلى الشاشة في «معلوماتي». والتحكم في خط ولون وحجم كل كلمة ورقم على الشاشة: اسم المكان والتاريخ والحرارة والساعة، وعنوان الصلاة القادمة واسمها ووقتها، وعنوان المتبقي وأرقامه، وسطر المناسبة وشريط المواقيت. واختيار مكان الوقت من الساعة الرملية: يمينها أو يسارها أو فوقها أو تحتها. إصلاح: اختفاء العنصر عند رفعه أو خفضه خارج منطقته. وعرض المعاينة في الجوال بملء الشاشة بلمسة.'],
   ['1.6','خمسة قوالب جديدة (البنفسجي الملكي، فيروز الغروب، سماء السحر، الموج البترولي، النعناع النهاري) ليصبح المجموع ١٥ قالبًا. والجمع بين أي قالب أو خلفياتي وبين معلوماتي أو معلومات القالب. ومظهر مستقل لكل صلاة ولرمضان والعيدين والجمعة بالاختيار من صور مصغّرة. والتحكم في كل عنصر (التاريخ والساعة والصلاة القادمة والمتبقي والشريط): الإظهار والخط بمعاينة والحجم والموضع والمحاذاة. والساعة الرملية للمتبقي. وصف لكل نغمة بتشغيلها ومستواها ومدتها وتجربتها، مع جدول الأصوات لكل صلاة ونغمتي المؤقت. ومعاينة حيّة للشاشة في الجوال. ونسخة احتياطية واسترجاع من الجوال. وتذكير سورة الكهف وآخر ساعة من الجمعة وعدّاد الإفطار، ومنتصف الليل والثلث الأخير وطقس اليوم في الشريط، وأذكار النوم بعد العشاء، ووضع الضيوف. إصلاح: تقطّع القوالب أثناء نبضة الألوان.'],
@@ -38,7 +39,7 @@ const sel=(p,l,opts,d)=>`<div class="row"><div>${l}${d?`<span class="d">${d}</sp
 const chips=(p,opts)=>`<div class="chips">${opts.map(([v,t,st])=>`<button data-ch="${p}" data-v="${v}" class="${String(get(p))===String(v)?'on':''}" ${st?`style="${st}"`:''}>${t}</button>`).join('')}</div>`;
 // أقسام قابلة للطي: الأول في كل لسان مفتوح، وتُحفظ حالة الفتح
 const SECO={}; let secN=0;
-const sec=(h,body)=>{ const k=tab+':'+h, o = k in SECO ? SECO[k] : (secN===0 || (tab==='look' && secN<=2)); secN++; return `<details class="sec" data-sk="${esc(k)}" ${o?'open':''}><summary><h3>${h}</h3></summary>${body}</details>`; };
+const sec=(h,body)=>{ const k=tab+':'+h, o = k in SECO ? SECO[k] : (secN===0 || (tab==='look' && secN<=1) || k==='occ:التذكيرات'); secN++; return `<details class="sec" data-sk="${esc(k)}" ${o?'open':''}><summary><h3>${h}</h3></summary>${body}</details>`; };
 function fmtV(v,u){
   if(typeof v!=='number') return v;
   if(u==='mmss'){ const m=Math.floor(v/60), s=v%60; return (m?dg(m)+' د':'')+(m&&s?' ':'')+(s||!m?dg(s)+' ث':''); }
@@ -82,33 +83,48 @@ function toneRow([k,label,pk,pl,mn,mx,st,u]){ const t=cfg.tone[k]||{};
    + dim(t.on!==false, `<div class="row" style="border:none;min-height:36px"><div>المستوى</div><input type="range" min="0.05" max="1" step="0.05" value="${t.vol??1}" data-vol="tone.${k}.vol" style="width:55%" aria-label="مستوى ${label}"></div>` + (pk?stp('tone.'+k+'.'+pk, pl, mn, mx, st, u):'')) + `</div>`; }
 function ppTable(){ const C=[['beep','بيبات'],['takbeer','تكبير'],['toot','طوط'],['voice','قد قامت'],['soft','رنّة']];
   return `<table class="pp"><tr><th></th>${C.map(c=>`<th>${c[1]}</th>`).join('')}</tr>${['fajr','dhuhr','asr','maghrib','isha'].map((k,i)=>`<tr><th>${PN[[0,2,3,4,5][i]]}</th>${C.map(([t])=>`<td><button data-pp="${k}.${t}" class="${cfg.pp[k][t]!==false?'on':''}" aria-pressed="${cfg.pp[k][t]!==false}">${cfg.pp[k][t]!==false?'✓':'—'}</button></td>`).join('')}</tr>`).join('')}</table>`; }
-// سطر لكل وقت: المصدر من قائمة منسدلة، والمعلومات بزرّين، والاختيار المحدد من صور مصغّرة
-const SRC=[['pick','اختيار محدد'],['rTpl','عشوائي من القوالب'],['rMine','عشوائي من خلفياتي'],['rAll','عشوائي من كل الخلفيات والقوالب']];
-function lookRow(k){
-  const r=k==='all'?cfg.lk.all:cfg.lk.per[k], occ=['ramadan','eid','friday'].includes(k);
-  const opts=(k==='all'?[]:[['base', occ?'كالمعتاد (بلا تغيير)':'كالأساسي']]).concat(SRC);
-  const src=r.src||'pick', act=src!=='base';
-  return `<div class="lkRow"><div class="row" style="border:none"><div><b>${LOOK_LBL[k]}</b>${src==='pick'?`<span class="d">${esc(lookName(r.id))}</span>`:''}</div><select data-lsrc="${k}" aria-label="مصدر ${LOOK_LBL[k]}">${opts.map(([v,t])=>`<option value="${v}" ${src===v?'selected':''}>${t}</option>`).join('')}</select></div>`
-   + (act?`<div class="row" style="border:none;min-height:40px"><div>المعلومات</div><div class="chips" style="margin:0">${[['mine','معلوماتي'],['tpl','معلومات القالب']].map(([v,t])=>`<button data-linfo="${k}" data-v="${v}" class="${(r.info||'mine')===v?'on':''}">${t}</button>`).join('')}</div></div>`:'')
-   + (src==='pick'?`<div class="row" style="border:none;min-height:40px"><div></div><button class="btn ${openPer===k?'p':''}" data-per="${k}">${openPer===k?'إغلاق الصور':'اختيار من الصور'}</button></div>${openPer===k?lookCardsHTML(k):''}`:'')
-   + `</div>`;
+// ================= الخلفيات (الإصدار ٩) =================
+let LKOPEN={}, openRow='';
+const rowOf2=k=>k==='all'?cfg.lk2.all:(cfg.lk2.per[k]||cfg.lk2.occ[k]);
+const selOf2=k=>{ const r=rowOf2(k); return r.sel&&r.sel.length?r.sel:(k in cfg.lk2.per?(cfg.lk2.all.sel&&cfg.lk2.all.sel.length?cfg.lk2.all.sel:['all']):['all']); };
+const CATS=[['all','الكل'],['cat:tpl','القوالب'],['mine','الخاصة (خلفياتي وصوري)'],['cat:fav','المفضلة']];
+function catOf(sel){ sel=sel&&sel.length?sel:['all']; const j=JSON.stringify(sel.slice().sort()); if(j==='["all"]') return 'all'; if(j==='["cat:tpl"]') return 'cat:tpl'; if(j==='["cat:mine","cat:photo"]') return 'mine'; if(j==='["cat:fav"]') return 'cat:fav'; return 'custom'; }
+function selBlock(k){
+  const r=rowOf2(k), sel=selOf2(k), cat=catOf(sel), at=LKOPEN[k]||'';
+  return `<div class="row" style="border:none"><div>الخلفيات</div><select data-lcat="${k}" aria-label="خلفيات ${LOOK_LBL[k]||k}">${CATS.map(([v,t])=>`<option value="${v}" ${cat===v?'selected':''}>${t}</option>`).join('')}<option value="custom" ${cat==='custom'?'selected':''}>اختيار مخصص…</option></select></div>`
+   + `<button class="lkSum" data-lopen="${k}">${esc(lkSummary(sel))} <span>${at?'▾':'◂'}</span></button>`
+   + (at?lkTreeHTML(k, sel, at):'')
+   + `<div class="row" style="border:none"><div>المعلومات</div><select data-linfo2="${k}" aria-label="معلومات ${LOOK_LBL[k]||k}">${[['normal','العادية'],['tpl','القوالب'],['auto','حسب الخلفية'],['mix','خلط']].map(([v,t])=>`<option value="${v}" ${(r.info||'auto')===v?'selected':''}>${t}</option>`).join('')}</select></div>`;
 }
-function pickLook(key,id){ const r=key==='all'?cfg.lk.all:cfg.lk.per[key]; r.id=id; r.src='pick'; openPer=''; changed(); redrawSettings(); }
+let openRem='';
+const REMW=[['friday','طوال يوم الجمعة'],['friLast','آخر ساعة من الجمعة'],['beforeSunrise','قبل الشروق'],['beforeMaghrib','قبل الغروب'],['beforeFajr','قبل الفجر'],['afterIsha','بعد العشاء']];
+const rsel=(i,f,opts,v)=>`<select data-rf="${i}.${f}">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`;
+function remCard(r,i){ const o=openRem===r.id, w=(REMW.find(x=>x[0]===r.when)||[,''])[1];
+  return `<div class="elc${o?' open':''}"><button class="elh" data-ropen="${esc(r.id)}"><span>${r.on?'●':'○'} ${esc(r.title||'تذكير')}</span><span class="els" style="font-size:13px">${w}</span><span class="ela">${o?'▾':'◂'}</span></button>${o?`<div class="elb">`
+   + `<div class="row"><div>تشغيل</div><label class="sw"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''}><span></span></label></div>`
+   + `<div class="row"><div>العنوان</div><input type="text" data-rt="${i}.title" value="${esc(r.title||'')}" style="width:58%"></div>`
+   + (r.kind==='text'?`<div class="row"><div>النص</div><textarea data-rt="${i}.text" rows="3" style="width:58%">${esc(r.text||'')}</textarea></div><div class="row"><div>المصدر</div><input type="text" data-rt="${i}.src" value="${esc(r.src||'')}" style="width:58%"></div>`:`<div class="row"><div><span class="d">${r.kind==='morning'?'يعرض أذكار الصباح بالتناوب':r.kind==='evening'?'يعرض أذكار المساء بالتناوب':'يعرض سنن الجمعة بالتناوب'}</span></div></div>`)
+   + `<div class="row"><div>الوقت</div>${rsel(i,'when',REMW,r.when)}</div>`
+   + (['beforeSunrise','beforeMaghrib','beforeFajr','afterIsha','friLast'].includes(r.when)?`<div class="row"><div>${r.when==='afterIsha'?'بعد الإقامة بـ':'قبله بـ'}</div>${rsel(i,'mins',[5,10,15,20,30,45,60,90,120].map(v=>[v,dg(v)+' دقيقة']),r.mins)}</div>`:'')
+   + `<div class="row"><div>يتكرر</div>${rsel(i,'every',[[0,'مرة واحدة'],[5,'كل ٥ دقائق'],[10,'كل ١٠ دقائق'],[15,'كل ١٥ دقيقة'],[20,'كل ٢٠ دقيقة'],[30,'كل ٣٠ دقيقة'],[45,'كل ٤٥ دقيقة'],[60,'كل ساعة'],[120,'كل ساعتين']],r.every)}</div>`
+   + `<div class="row"><div>الطريقة</div>${rsel(i,'how',[['screen','شاشة'],['sound','صوت'],['both','شاشة وصوت']],r.how)}</div>`
+   + (r.how!=='sound'?`<div class="row"><div>مدة الشاشة</div>${rsel(i,'dur',[5,10,15,20,30,45,60].map(v=>[v,dg(v)+' ثانية']),r.dur)}</div>`:'')
+   + (r.how!=='screen'?`<div class="row"><div>الصوت</div>${rsel(i,'snd',[['soft','رنّة ناعمة'],['rec','تسجيل'],['tts','نطق آلي']],r.snd)}</div>`+(r.snd==='rec'?`<div class="row"><div>التسجيل<span class="d">${r.rec?'موجود ✓':'لم يُسجّل'}</span></div><div style="display:flex;gap:6px">${ACT.record?`<button class="btn" data-rrec="${i}">🎙 تسجيل</button>`:''}<button class="btn" data-rfile="${i}">ملف</button></div></div>`:''):'')
+   + `<div class="row"><div></div><div style="display:flex;gap:6px"><button class="btn" data-rtest="${esc(r.id)}">▶ تجربة</button>${/^(salah|hour|kahf|sunnah|morning|evening)$/.test(r.id)?'':`<button class="btn r" data-rdel="${i}">حذف</button>`}</div></div>`
+   + `</div>`:''}</div>`; }
+function rowCard(k, extra){ const o=openRow===k, r=rowOf2(k); return `<div class="elc${o?' open':''}"><button class="elh" data-lrow="${k}"><span>${LOOK_LBL[k]}</span><span class="els" style="font-size:14px">${esc(r.on===false?'معطّل':lkSummary(selOf2(k)))}</span><span class="ela">${o?'▾':'◂'}</span></button>${o?`<div class="elb">${extra||''}${selBlock(k)}</div>`:''}</div>`; }
 function body(){ secN=0; return body2(); }
 function body2(){
   const c=cfg;
   if(tab==='look'){
-    const L=c.lk, rows=[L.all].concat(Object.values(L.per)).filter(r=>r.src!=='base');
-    const usesTpl=rows.some(r=>r.info==='tpl'||r.src==='rTpl'||r.src==='rAll'||(r.id||'').startsWith('t:'));
-    const usesMine=rows.some(r=>r.src==='rMine'||r.src==='rAll'||(r.src==='pick'&&r.id&&!r.id.startsWith('t:')));
-    const anyRand=rows.some(r=>r.src&&r.src[0]==='r');
-    return sec('طريقة التغيير', chips('lk.mode',[['all','واحد لجميع الصلوات'],['per','لكل صلاة اختيار']])
-        + `<div class="row"><div>العشوائي يتبدّل<span class="d">${anyRand?'':'يعمل عند اختيار مصدر عشوائي'}</span></div></div>` + dim(anyRand, chips('lk.change',[['prayer','مع كل صلاة'],['time','كل فترة زمنية']]) + dim(L.change==='time', stp('lk.every','كل',5,240,5,'د')))
-        + `<div class="row"><div><span class="d">لون الكتابة يتبع كل خلفية تلقائيًا ليبرز عليها، إلا ما اخترت له لونًا في «العناصر».</span></div></div>`)
-      + sec(L.mode==='all'?'جميع الصلوات':'الأساسي', `<div class="row"><div><span class="d">${L.mode==='all'?'يُطبَّق على كل الأوقات.':'يُطبَّق على كل صلاة اختيارها «كالأساسي».'}</span></div></div>` + lookRow('all'))
-      + (L.mode==='per' ? sec('لكل صلاة', ['fajr','dhuhr','asr','maghrib','isha'].map(lookRow).join('')) : '')
-      + sec('المناسبات', `<div class="row"><div><span class="d">اختياري: مظهر خاص يحلّ محل المعتاد في رمضان والعيدين ويوم الجمعة.</span></div></div>` + ['ramadan','eid','friday'].map(lookRow).join(''))
-      + (usesTpl ? sec('بيانات القالب', `<div class="row"><div>اسم المكان<span class="d">يظهر في رأس القالب</span></div><input type="text" data-txt="rw.home" value="${esc(c.rw.home||'')}" style="width:50%"></div><div class="row"><div>عبارة الشريط<span class="d">تحلّ محلها تهنئة المناسبة إن وُجدت</span></div><input type="text" data-txt="rw.ann" value="${esc(c.rw.ann||'')}" placeholder="حافظوا على الصلوات والصلاة الوسطى" style="width:50%"></div>` + sw('rw.verse','آية أو ذكر قصير في القالب','يتغيّر كل ٥ دقائق') + sw('rw.en','الأسماء الإنجليزية الصغيرة','في القوالب التي تدعمها')) : '')
+    const N=c.lk2;
+    return sec('الخلفيات والقوالب', `<div class="row"><div>طريقة التغيير</div><select data-sel="lk2.mode">${[['prayer','عشوائي مع كل صلاة'],['time','عشوائي كل فترة زمنية'],['fixed','ثابت لكل الصلوات'],['custom','مخصص لكل صلاة']].map(([v,t])=>`<option value="${v}" ${N.mode===v?'selected':''}>${t}</option>`).join('')}</select></div>`
+        + (N.mode==='time'?`<div class="row"><div>كل</div><select data-sel="lk2.every">${[15,30,60,120,240].map(v=>`<option value="${v}" ${N.every==v?'selected':''}>${v<60?dg(v)+' دقيقة':v===60?'ساعة':v===120?'ساعتين':dg(v/60)+' ساعات'}</option>`).join('')}</select></div>`:'')
+        + (N.mode==='custom' ? ['fajr','dhuhr','asr','maghrib','isha'].map(k=>rowCard(k)).join('') : selBlock('all'))
+        + `<div class="row" style="border:none"><div>${N.pin?'الخلفية مثبّتة الآن':'تحكم سريع'}</div><div style="display:flex;gap:6px"><button class="btn" id="lkNext">التالي ›</button><button class="btn ${N.pin?'p':''}" id="lkPin">${N.pin?'إلغاء التثبيت':'تثبيت الحالية'}</button></div></div>`)
+      + sec('المناسبات', `<div class="row"><div><span class="d">اختياري: مظهر خاص يحلّ محل المعتاد في رمضان والعيدين ويوم الجمعة.</span></div></div>` + ['ramadan','eid','friday'].map(k=>rowCard(k, sw('lk2.occ.'+k+'.on','تشغيل'))).join('') + sw('friDeco','زخرفة ذهبية يوم الجمعة','إطار ونجوم حول الشاشة'))
+      + sec('خيارات العشوائي', sw('lk2.noRepeat','بلا تكرار','لا تعود خلفية حتى تمر على كل ما اخترته') + sw('lk2.dayNight','فاتحة نهارًا وداكنة ليلًا','من الشروق إلى المغرب فاتحة، وبعده داكنة') + sw('lk2.fade','انتقال ناعم بين الخلفيات') + `<div class="row"><div>المخفية من العشوائي<span class="d">${dg((N.hidden||[]).length)} — تُخفى بعلامة ⊘ على الصورة</span></div>${(N.hidden||[]).length?'<button class="btn" id="lkUnhide">إظهار الكل</button>':''}</div>` + `<div class="row"><div><span class="d">لون الكتابة يتبع كل خلفية تلقائيًا ليبرز عليها، إلا ما اخترت له لونًا في «العناصر». وتضيف إلى «المفضلة» بعلامة ★ على أي صورة.</span></div></div>`)
+      + sec('بيانات القالب', `<div class="row"><div>اسم المكان<span class="d">يظهر في رأس القالب</span></div><input type="text" data-txt="rw.home" value="${esc(c.rw.home||'')}" style="width:50%"></div><div class="row"><div>عبارة الشريط<span class="d">تحلّ محلها تهنئة المناسبة إن وُجدت</span></div><input type="text" data-txt="rw.ann" value="${esc(c.rw.ann||'')}" placeholder="حافظوا على الصلوات والصلاة الوسطى" style="width:50%"></div>` + sw('rw.verse','آية أو ذكر قصير في القالب','يتغيّر كل ٥ دقائق') + sw('rw.en','الأسماء الإنجليزية الصغيرة','في القوالب التي تدعمها'))
       + bgBody() + sec('لون الكتابة على خلفياتي', chips('text',[['auto','تلقائي حسب الخلفية'],['light','فاتح'],['dark','داكن']]));
   }
   if(tab==='el'){
@@ -144,7 +160,8 @@ function body2(){
     + sec('النصوص الجاهزة', `<div class="row"><div>النصوص مختارة من «حصن المسلم» مع مصادرها. أطفئ ما لا تريد ظهوره.</div></div>` + txtList());
   if(tab==='occ') return sec('التهاني', sw('occ.ramadan','رمضان','الإمساك والإفطار والتهنئة') + sw('occ.eid','عيد الفطر وعيد الأضحى') + stp('occ.greetEvery','التهنئة كل كم ظهور لشاشة الذكر',1,6,1,'') + sw('bg.occasion','خلفيات المناسبات في خلفياتي') + sw('bg.friday','لون مميز يوم الجمعة في خلفياتي'))
     + sec('التذكير بالصيام', `<div class="row"><div>يظهر من مغرب اليوم السابق حتى الفجر</div></div>` + sw('occ.fasting.arafah','يوم عرفة') + sw('occ.fasting.tasua','تاسوعاء') + sw('occ.fasting.ashura','عاشوراء') + sw('occ.fasting.d11','الحادي عشر من محرم') + sw('occ.fasting.monthu','الاثنين والخميس') + sw('occ.fasting.white','الأيام البيض') + sw('occ.fasting.shawwal','ست من شوال'))
-    + sec('معلومات البيت', sw('home.kahf','تذكير بقراءة سورة الكهف','يوم الجمعة قبل العصر') + sw('home.friHour','آخر ساعة من الجمعة','عدّ تنازلي قبل المغرب') + sw('home.ramCount','عدّاد الإفطار في رمضان') + sw('home.nightTimes','منتصف الليل والثلث الأخير','في شريط المواقيت') + sw('home.forecast','طقس اليوم','العظمى والصغرى واحتمال المطر في الشريط'))
+    + sec('التذكيرات', `<div class="row"><div><span class="d">تظهر على الشاشة أو بصوت أو بكليهما، في أوقاتها، وتتكرر حسب اختيارك.</span></div></div>` + (c.rem2||[]).map((r,i)=>remCard(r,i)).join('') + `<div class="row"><button class="btn p" id="remAdd">＋ إضافة تذكير جديد</button></div>`)
+    + sec('معلومات البيت', sw('home.friHour','آخر ساعة من الجمعة','عدّ تنازلي قبل المغرب') + sw('home.ramCount','عدّاد الإفطار في رمضان') + sw('home.nightTimes','منتصف الليل والثلث الأخير','في شريط المواقيت') + sw('home.forecast','طقس اليوم','العظمى والصغرى واحتمال المطر في الشريط'))
     + sec('وضع الضيوف', sw('guest.on','تشغيل','عبارة ترحيب في سطر المناسبة') + dim(c.guest.on, `<div class="row"><div>عبارة الترحيب</div><input type="text" data-txt="guest.text" value="${esc(c.guest.text||'')}" style="width:55%"></div>` + sw('guest.mute','كتم كل الأصوات أثناءه')));
   if(tab==='night') return sec('الوضع الليلي', sw('night.on','تشغيل','شاشة سوداء بساعة خافتة ووقت الفجر') + dim(c.night.on, stp('night.after','يبدأ بعد العشاء بـ',0,300,15,'د') + stp('night.before','ينتهي قبل الفجر بـ',0,120,5,'د') + `<div class="row"><div>إضاءة الشاشة ليلًا</div><input type="range" min="0.01" max="0.5" step="0.01" value="${c.night.dim}" id="dimR" style="width:50%" aria-label="إضاءة الشاشة ليلًا"></div>`))
     + sec('نبضة الألوان', sw('pulse.on','تشغيل') + dim(c.pulse.on, stp('pulse.every','كل',1,120,1,'د') + stp('pulse.count','عدد النبضات معًا',1,6,1,'') + chips('pulse.pal',[['rainbow','ألوان الطيف'],['gold','ذهبي وأخضر'],['soft','هادئة'],['occasion','حسب المناسبة']])) + `<div class="row"><button class="btn" data-cmd="pulse">تجربة</button></div>`);
@@ -260,12 +277,34 @@ function wire(){
     changed(); });
   S.querySelectorAll('[data-sw]').forEach(e=>e.addEventListener('change',()=>{ if(S.querySelector('.dim')||/show\.|el\.|tone\.|guest\.|night\.on|pulse\.on/.test(e.dataset.sw)) setTimeout(redrawSettings,0); }));
   S.querySelectorAll('[data-sel]').forEach(e=>e.onchange=()=>{ set(e.dataset.sel, e.value); changed(); });
-  if(window.lookCardsBind) lookCardsBind(S, pickLook);
-  S.querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>{ SECO[d.dataset.sk]=d.open; if(d.open && d.querySelector('[data-lth]') && window.lookCardsBind) lookCardsBind(d, pickLook); }));
+  if(window.lookCardsBind) lookCardsBind(S, ()=>{});
+  S.querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>{ SECO[d.dataset.sk]=d.open; if(d.open && d.querySelector('[data-lth]') && window.lookCardsBind) lookCardsBind(d, ()=>{}); }));
   S.querySelectorAll('[data-elo]').forEach(e=>e.onclick=()=>{ openEl = openEl===e.dataset.elo ? '' : e.dataset.elo; redrawSettings(); });
   S.querySelectorAll('[data-col]').forEach(e=>e.onclick=()=>{ cfg.st[e.dataset.col].color=e.dataset.v; changed(); redrawSettings(); });
-  S.querySelectorAll('[data-lsrc]').forEach(e=>e.onchange=()=>{ const k=e.dataset.lsrc, r=k==='all'?cfg.lk.all:cfg.lk.per[k]; r.src=e.value; if(e.value==='pick'){ if(!r.id) r.id=cfg.lk.all.id||'t:rawdah'; openPer=k; } changed(); redrawSettings(); });
-  S.querySelectorAll('[data-linfo]').forEach(e=>e.onclick=()=>{ const k=e.dataset.linfo, r=k==='all'?cfg.lk.all:cfg.lk.per[k]; r.info=e.dataset.v; changed(); redrawSettings(); });
+  // الخلفيات
+  const lkCh=()=>{ cfg.lk2.pin=''; changed(); redrawSettings(); };
+  S.querySelectorAll('[data-lcat]').forEach(e=>e.onchange=()=>{ const k=e.dataset.lcat, r=rowOf2(k), v=e.value; if(v==='custom'){ LKOPEN[k]='all'; redrawSettings(); return; } r.sel = v==='all'?['all'] : v==='mine'?['cat:mine','cat:photo'] : [v]; LKOPEN[k]=''; lkCh(); });
+  S.querySelectorAll('[data-linfo2]').forEach(e=>e.onchange=()=>{ rowOf2(e.dataset.linfo2).info=e.value; lkCh(); });
+  S.querySelectorAll('[data-lopen]').forEach(e=>e.onclick=()=>{ const k=e.dataset.lopen; LKOPEN[k]=LKOPEN[k]?'':'all'; redrawSettings(); });
+  S.querySelectorAll('[data-tin]').forEach(e=>e.onclick=()=>{ LKOPEN[e.dataset.tin]=e.dataset.tok; redrawSettings(); });
+  S.querySelectorAll('[data-ttg]').forEach(e=>{ const go=()=>{ const k=e.dataset.ttg, r=rowOf2(k); r.sel=lkToggle(selOf2(k), e.dataset.tok); lkCh(); }; e.onclick=go; e.onkeydown=ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); go(); } }; });
+  S.querySelectorAll('[data-fav]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const id=e.dataset.fav; if(/^[uwml]:/.test(id)){ const p=cfg.bg.photos.find(x=>x.id===id); if(p){ p.fav = p.fav===false; } } else { const f=cfg.bg.fav, i=f.indexOf(id); if(i>=0) f.splice(i,1); else f.push(id); } changed(); redrawSettings(); });
+  S.querySelectorAll('[data-hide]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const h=cfg.lk2.hidden, id=e.dataset.hide, i=h.indexOf(id); if(i>=0) h.splice(i,1); else h.push(id); lkCh(); });
+  S.querySelectorAll('[data-lrow]').forEach(e=>e.onclick=()=>{ openRow = openRow===e.dataset.lrow ? '' : e.dataset.lrow; redrawSettings(); });
+  const ln=$('lkNext'); if(ln) ln.onclick=()=>{ if(REMOTE) ACT.cmd('lknext'); else lkNext(); setTimeout(redrawSettings,300); };
+  const lp=$('lkPin'); if(lp) lp.onclick=()=>{ if(REMOTE) ACT.cmd('lkpin'); else lkPin(); setTimeout(redrawSettings,300); };
+  const lu=$('lkUnhide'); if(lu) lu.onclick=()=>{ cfg.lk2.hidden=[]; lkCh(); };
+  // التذكيرات
+  const RR=i=>cfg.rem2[+i];
+  S.querySelectorAll('[data-ropen]').forEach(e=>e.onclick=()=>{ openRem = openRem===e.dataset.ropen ? '' : e.dataset.ropen; redrawSettings(); });
+  S.querySelectorAll('[data-ron]').forEach(e=>e.onchange=()=>{ RR(e.dataset.ron).on=e.checked; changed(); redrawSettings(); });
+  S.querySelectorAll('[data-rt]').forEach(e=>e.onchange=()=>{ const [i,f]=e.dataset.rt.split('.'); RR(i)[f]=e.value.trim(); changed(); });
+  S.querySelectorAll('[data-rf]').forEach(e=>e.onchange=()=>{ const [i,f]=e.dataset.rf.split('.'); const v=e.value; RR(i)[f]=/^\d+$/.test(v)?+v:v; changed(); redrawSettings(); });
+  S.querySelectorAll('[data-rdel]').forEach(e=>e.onclick=()=>{ if(!confirm('حذف هذا التذكير؟')) return; cfg.rem2.splice(+e.dataset.rdel,1); openRem=''; changed(); redrawSettings(); });
+  S.querySelectorAll('[data-rtest]').forEach(e=>e.onclick=()=>{ if(REMOTE) ACT.cmd('rem', e.dataset.rtest); else { closeSettings(); runCmd({id:'r'+Date.now(), type:'rem', arg:e.dataset.rtest, t:Date.now()}); } });
+  S.querySelectorAll('[data-rrec]').forEach(e=>e.onclick=()=>ACT.record&&ACT.record(RR(e.dataset.rrec).title||'تذكير', k=>{ RR(e.dataset.rrec).rec=k; changed(); redrawSettings(); }));
+  S.querySelectorAll('[data-rfile]').forEach(e=>e.onclick=()=>ACT.pickAudio&&ACT.pickAudio(k=>{ RR(e.dataset.rfile).rec=k; changed(); redrawSettings(); }));
+  const ra=$('remAdd'); if(ra) ra.onclick=()=>{ const id='u'+Date.now().toString(36); cfg.rem2.push({id, on:true, title:'تذكير جديد', text:'', src:'', kind:'text', when:'beforeFajr', mins:30, every:0, dur:15, how:'screen', snd:'soft', rec:''}); openRem=id; changed(); redrawSettings(); };
   S.querySelectorAll('[data-per]').forEach(e=>e.onclick=()=>{ openPer = openPer===e.dataset.per ? '' : e.dataset.per; redrawSettings(); });
   S.querySelectorAll('[data-font]').forEach(e=>e.onchange=()=>{ set(e.dataset.font, e.value); const pv=S.querySelector('[data-fpv="'+e.dataset.font+'"]'); if(pv) pv.style.fontFamily=e.value?"'"+e.value+"'":'inherit'; changed(); });
   S.querySelectorAll('[data-vol]').forEach(e=>e.oninput=()=>{ set(e.dataset.vol, +e.value); saveCfg(); });
@@ -309,7 +348,7 @@ function wire(){
   }, 350); }; }
   const ab=$('autoBtn'); if(ab) ab.onclick=()=>{ A&&A.openAutostart&&A.openAutostart(); };
   const sb=$('sysBtn'); if(sb) sb.onclick=()=>{ A&&A.openSettings&&A.openSettings(); };
-  const rb=$('resetBtn'); if(rb) rb.onclick=()=>{ if(confirm('إعادة كل الإعدادات؟')){ const loc=cfg.loc; cfg=clone(DEF); cfg._v=8; cfg.loc=loc; saveCfg(); redrawSettings(); applyAll(); } };
+  const rb=$('resetBtn'); if(rb) rb.onclick=()=>{ if(confirm('إعادة كل الإعدادات؟')){ const loc=cfg.loc; cfg=clone(DEF); cfg._v=9; cfg.loc=loc; saveCfg(); redrawSettings(); applyAll(); } };
   const xb=$('exitBtn'); if(xb) xb.onclick=()=>{ if(confirm('إغلاق شاشة ميقاتي؟')) A&&A.exitApp&&A.exitApp(); };
   const ub=$('unlinkBtn'); if(ub) ub.onclick=()=>{ if(confirm('إلغاء ربط كل الأجوال؟ ستحتاج مسح الرمز من جديد.')){ unlinkAll(); toast('أُلغي الربط — امسح الرمز الجديد'); setTimeout(redrawSettings,300); } };
   const fb=$('forgetBtn'); if(fb) fb.onclick=()=>{ if(confirm('فصل هذا الجوال عن الشاشة؟')) RemoteAct.forget(); };

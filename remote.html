@@ -68,6 +68,20 @@ html,body{height:100%;background:#0b1512;color:#eee;font-family:var(--tf)}
 #toast{position:fixed;z-index:80;left:50%;top:calc(6*var(--vh));transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:12px;font-family:var(--tf);font-size:18px;display:none;max-width:calc(90*var(--vw));text-align:center;text-shadow:none}
 #cityRes div{padding:10px;border-bottom:1px solid #1a302a;font-size:17px}
 .fpick{display:flex;align-items:center;gap:8px}
+
+.lkSum{width:100%;text-align:right;background:#0d1a17;border:1px dashed #2b6b5c;border-radius:10px;color:#FAC775;padding:9px 12px;font:600 15px Cairo,sans-serif;display:flex;justify-content:space-between;margin:2px 0 6px}
+.lkTree{border:1px solid #1e3d35;border-radius:10px;padding:8px;margin-bottom:8px}
+.lkCrumb{font-size:14px;color:#cfe;margin-bottom:6px}
+.lkCrumb button{background:none;border:none;color:#FAC775;font:600 14px Cairo,sans-serif;text-decoration:underline;padding:0 2px}
+.lkNode{display:flex;align-items:center;gap:10px;padding:6px 2px;border-top:1px solid #1a302a}
+.lkNode span{flex:1}.lkNode small{color:#8fb}
+.lkChk{width:30px;height:30px;border-radius:8px;border:2px solid #2b6b5c;background:#0d1a17;color:#fff;font:700 18px Cairo,sans-serif}
+.lkChk.on{background:#1D9E75;border-color:#1D9E75}.lkChk.part{background:#0F6E56;border-color:#5DCAA5}
+.tplCard{position:relative}.tplCard.hid{opacity:.45}
+.lkAct{position:absolute;top:8px;left:8px;display:flex;gap:4px;z-index:2}
+.lkAct button{width:26px;height:26px;border-radius:13px;border:none;background:rgba(0,0,0,.55);color:#bbb;font-size:14px;line-height:26px;padding:0}
+.lkAct button.on{color:#FAC775}
+.lkAct button[data-hide].on{color:#F09595}
 .lkRow{border-bottom:1px solid #1a302a;padding:4px 0 8px}
 .lkRow:last-child{border-bottom:none}
 .lkRow select{max-width:58%}

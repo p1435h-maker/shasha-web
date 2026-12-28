@@ -45,46 +45,92 @@ const meta=id=>(window.MiqatTpl&&MiqatTpl.list.find(t=>t.id===id));
 const TIME=typeof dayOf==='function';
 // ---------- المظهر الحالي ----------
 // يعيد {id, theme, bg, info} — theme لقالب، أو bg لخلفية محددة من خلفياتي، أو لا شيء لتناوب خلفياتي
-// السطر المطبّق الآن: المناسبة ثم الجمعة ثم الصلاة (في «لكل صلاة») ثم الأساسي
+// ================= محرّك الخلفيات (الإصدار ٩) =================
 function curPeriod(now){ const t=dayOf(now,0).t; return now<t[0]?'isha':now<t[2]?'fajr':now<t[3]?'dhuhr':now<t[4]?'asr':now<t[5]?'maghrib':'isha'; }
 function periodStart(now){ const D=dayOf(now,0), t=D.t; if(now<t[0]) return dayOf(now,-1).t[5]; return now<t[2]?t[0]:now<t[3]?t[2]:now<t[4]?t[3]:now<t[5]?t[4]:t[5]; }
+const ORD={fajr:0,dhuhr:1,asr:2,maghrib:3,isha:4};
+const hash=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
+// شجرة الاختيار: all ← (القوالب، خلفياتي، صوري) والمفضلة
+const favList=()=>{ const f=(cfg.bg.fav||[]).slice(); (cfg.bg.photos||[]).forEach(p=>{ if(p.fav!==false && !f.includes(p.id)) f.push(p.id); }); return f; };
+const photoIds=()=>(cfg.bg.photos||[]).map(p=>p.id);
+function kids(tok){
+  if(tok==='all') return ['cat:tpl','cat:mine','cat:photo'];
+  if(tok==='cat:tpl') return ['cat:tpl:dark','cat:tpl:light'];
+  if(tok==='cat:tpl:dark') return THEMES.list.filter(t=>!t.light).map(t=>'t:'+t.id);
+  if(tok==='cat:tpl:light') return THEMES.list.filter(t=>t.light).map(t=>'t:'+t.id);
+  if(tok==='cat:mine') return BG.PAL.map((_,n)=>'cat:mine:'+n);
+  if(tok.startsWith('cat:mine:')){ const n=tok.slice(9); return BG.PATTERNS.map((_,i)=>'p:'+i+':'+n).concat(BG.PARTIALS.map((_,i)=>'q:'+i+':'+n)); }
+  if(tok==='cat:photo') return ['cat:photo:up','cat:photo:web'];
+  if(tok==='cat:photo:up') return photoIds().filter(id=>!id.startsWith('w:'));
+  if(tok==='cat:photo:web') return photoIds().filter(id=>id.startsWith('w:'));
+  if(tok==='cat:fav') return favList();
+  return [];
+}
+const isCat=t=>t==='all'||t.startsWith('cat:');
+function parentOf(t){
+  if(t==='all'||t==='cat:fav') return null;
+  if(t==='cat:tpl'||t==='cat:mine'||t==='cat:photo') return 'all';
+  if(t.startsWith('cat:tpl:')) return 'cat:tpl'; if(t.startsWith('cat:mine:')) return 'cat:mine'; if(t.startsWith('cat:photo:')) return 'cat:photo';
+  if(t.startsWith('t:')){ const x=THEMES.get(t.slice(2)); return x&&x.light?'cat:tpl:light':'cat:tpl:dark'; }
+  if(/^[pq]:/.test(t)) return 'cat:mine:'+t.split(':')[2];
+  return t.startsWith('w:')?'cat:photo:web':'cat:photo:up';
+}
+function leaves(t){ return isCat(t) ? kids(t).flatMap(leaves) : [t]; }
+function expand(sel){ const S=new Set(); (sel&&sel.length?sel:['all']).forEach(t=>leaves(t).forEach(x=>S.add(x))); return S; }
+// تبديل عقدة في الاختيار: فئة كاملة أو جزء منها أو عنصر واحد
+function toggleSel(sel, tok){
+  sel=(sel&&sel.length?sel:['all']).slice();
+  const covered=expand(sel), on=isCat(tok)?leaves(tok).every(x=>covered.has(x))&&leaves(tok).length>0:covered.has(tok);
+  const under=(t,a)=>{ for(let p=t;p;p=parentOf(p)) if(p===a) return true; return false; };
+  if(!on){ sel=sel.filter(t=>!under(t,tok)); sel.push(tok); return sel; }
+  // إزالة: فكّ كل فئة تغطيه إلى أبنائها ثم حذفه
+  const want=new Set([...covered].filter(x=>!leaves(tok).includes(x)));
+  // أعد البناء بأكبر الفئات الممكنة
+  const out=[]; const build=t=>{ const L=leaves(t); if(!L.length) return; if(L.every(x=>want.has(x))){ out.push(t); return; } if(isCat(t)) kids(t).forEach(build); };
+  build('all'); if(sel.includes('cat:fav')||favList().some(x=>want.has(x)&&!out.some(o=>leaves(o).includes(x)))) favList().forEach(x=>{ if(want.has(x)&&!out.some(o=>leaves(o).includes(x))) out.push(x); });
+  return out;
+}
+function isLight(id){ if(id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); return !!(t&&t.light); } if(/^[pq]:/.test(id)){ const P=BG.PAL[+id.split(':')[2]]; return P?BG.lum(P.bg)>.4:false; } return false; }
+function seededShuffle(a, seed){ const r=a.slice(); let x=seed||1; for(let i=r.length-1;i>0;i--){ x=(Math.imul(x,1103515245)+12345)>>>0; const j=x%(i+1); [r[i],r[j]]=[r[j],r[i]]; } return r; }
+// السطر المطبّق: المناسبة، ثم الصلاة (في المخصص)، ثم الجميع
 function rowNow(now){
-  const L=cfg.lk, P=L.per, use=k=>P[k]&&P[k].src&&P[k].src!=='base';
+  const N=cfg.lk2, O=N.occ;
   if(TIME){
     const occ=occasionNow(now), D=dayOf(now,0);
-    if((occ==='eid'||occ==='adha') && use('eid')) return ['eid',P.eid];
-    if(occ==='ramadan' && use('ramadan')) return ['ramadan',P.ramadan];
-    if(D.wd===5 && use('friday')) return ['friday',P.friday];
-    if(L.mode==='per'){ const k=curPeriod(now); if(use(k)) return [k,P[k]]; }
+    if((occ==='eid'||occ==='adha') && O.eid.on) return ['eid',O.eid];
+    if(occ==='ramadan' && O.ramadan.on) return ['ramadan',O.ramadan];
+    if(D.wd===5 && O.friday.on) return ['friday',O.friday];
+    if(N.mode==='custom'){ const k=curPeriod(now); const r=N.per[k]; return [k, {sel:r.sel&&r.sel.length?r.sel:N.all.sel, info:r.info}]; }
   }
-  return ['all',L.all];
+  return ['all',N.all];
 }
-// قوائم العشوائي
-const allThemes=()=>THEMES.list.map(t=>'t:'+t.id);
-function myBgs(now){
-  const occ=TIME?occasionNow(now):null;
-  if(occ && cfg.bg.occasion) return occ==='ramadan'?['o:ramadan1','o:ramadan2']:occ==='eid'?['o:eid1','o:eid2']:['o:adha','o:eid1'];
-  const L=(cfg.bg.fav||[]).concat((cfg.bg.photos||[]).filter(p=>p.fav!==false).map(p=>p.id)).filter(Boolean);
-  return L.length?L:DEF.bg.fav;
-}
-function fridayTweak(id, now){ if(!(TIME && cfg.bg.friday && dayOf(now,0).wd===5 && !occasionNow(now))) return id; const p=id.split(':'); if(p[0]==='p'||p[0]==='q') return p[0]+':'+p[1]+':'+cfg.bg.fridayPal; return id; }
-const hash=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
 function lookId(now){
-  const [key,row]=rowNow(now); let src=row.src||'pick';
-  if(src==='pick') return {id:row.id||'t:rawdah', info:row.info, key};
-  const pool = src==='rTpl'?allThemes() : src==='rMine'?myBgs(now) : allThemes().concat(myBgs(now));
-  const seed = cfg.lk.change==='time' ? 't'+Math.floor(now/(Math.max(5,cfg.lk.every||30)*60000)) : 'p'+(TIME?periodStart(now):0);
-  let id=pool[hash(seed+key+src)%pool.length]||'t:rawdah';
-  if(!id.startsWith('t:')) id=fridayTweak(id, now);
-  return {id, info:row.info, key};
+  const N=cfg.lk2, [key,row]=rowNow(now);
+  let pool=[...expand(row.sel)].filter(x=>!(N.hidden||[]).includes(x));
+  if(!pool.length) pool=[...expand(['all'])];
+  let n;
+  if(N.mode==='time') n=Math.floor(now/(Math.max(5,N.every||30)*60000));
+  else { const ps=TIME?periodStart(now):0; n=Math.floor(ps/86400000)*5+(TIME?ORD[curPeriod(now)]:0); }
+  n+=N.skip||0;
+  if(N.dayNight && TIME && pool.length>1){ const t=dayOf(now,0).t, day=now>t[1]&&now<t[4]; const f=pool.filter(x=>isLight(x)===day); if(f.length) pool=f; }
+  let id;
+  if(N.pin) id=N.pin;
+  else if(N.mode==='fixed' || pool.length===1) id=pool[0];
+  else if(N.noRepeat!==false){ const L=pool.length, cyc=Math.floor(n/L); id=seededShuffle(pool, hash(key+'|'+cyc+'|'+L))[n%L]; }
+  else id=pool[hash(key+'|'+n)%pool.length];
+  if(id && !id.startsWith('t:') && TIME && cfg.bg.friday && dayOf(now,0).wd===5 && !occasionNow(now)){ const p=id.split(':'); if(p[0]==='p'||p[0]==='q') id=p[0]+':'+p[1]+':'+cfg.bg.fridayPal; }
+  const inf=row.info||'auto', info = inf==='tpl'?'tpl' : inf==='normal'?'mine' : inf==='mix'?(hash('i'+n)%2?'tpl':'mine') : (id&&id.startsWith('t:')?'tpl':'mine');
+  return {id:id||'t:rawdah', info, key};
 }
+window.lkExpand=expand; window.lkToggle=toggleSel; window.lkKids=kids; window.lkParent=parentOf; window.lkLeaves=leaves;
 function resolve(o){
   const id=o.id, info=o.info==='tpl'?'tpl':'mine';
   if(id && id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); if(t) return {id, theme:t, info}; return {id:'c', info}; }
   if(id && id!=='c') return {id, bg:id, info};
   return {id:'c', info};
 }
-window.lookNow=now=>{ if(!TIME) return resolve({id:cfg.lk.all.id||'t:rawdah', info:cfg.lk.all.info}); return resolve(lookId(now||Date.now())); };
+window.lookNow=now=>{ if(!TIME) return resolve({id:'t:rawdah', info:'mine'}); return resolve(lookId(now||Date.now())); };
+window.lookCurId=()=>curLook?curLook.id:'';
 let curLook=null, curMode='';
 // الوضع: mine (تخطيطي) أو miqat (قالب ميقات) أو gen (التخطيط الكامل العام)
 function modeOf(L){ if(L.info!=='tpl') return 'mine'; if(L.theme && L.theme.kind==='miqat' && window.MiqatTpl) return 'miqat'; return 'gen'; }
@@ -170,19 +216,29 @@ window.tplRender=(force)=>{
   else THEMES.genTick(host, d);
 };
 // ---------- بطاقات اختيار المظهر ----------
-const LBL={all:'الأساسي', fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء',ramadan:'رمضان',eid:'العيدان',friday:'الجمعة'};
+const LBL={all:'جميع الصلوات', fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء',ramadan:'رمضان',eid:'العيدان',friday:'الجمعة'};
 window.LOOK_LBL=LBL;
 const isLand=()=>SCREEN?VW()>VH():false;
-const rowOf=k=>k==='all'?cfg.lk.all:cfg.lk.per[k];
-function lookName(id){ if(!id) return 'لم يُختر'; if(id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); return t?t.name:''; } if(/^[uwml]:/.test(id)) return 'صورة من صوري'; if(id.startsWith('o:')) return 'خلفية مناسبة'; return 'خلفية من خلفياتي'; }
+function lookName(id){ if(!id) return ''; if(id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); return t?t.name:''; } if(/^[uwml]:/.test(id)) return 'صورة'; if(id.startsWith('o:')) return 'خلفية مناسبة'; const p=id.split(':'); return 'خلفية '+((BG.PAL[+p[2]]||{}).n||''); }
 window.lookName=lookName;
-function card(id, key, on, name, sub){ const land=isLand(); return `<div class="tplCard${land?' land':''}${on?' on':''}" data-look="${esc(id)}" data-lk="${key}" role="button" tabindex="0"><div class="tth" data-lth="${esc(id)}" data-lki="${key}"></div><b>${esc(name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`; }
-window.lookCardsHTML=(key)=>{
-  const cur=rowOf(key).id||'';
-  let h='<div class="tplCards">';
-  THEMES.list.forEach(t=>{ h+=card('t:'+t.id, key, cur==='t:'+t.id, t.name, t.sub); });
-  const mine=(cfg.bg.fav||[]).concat((cfg.bg.photos||[]).map(p=>p.id));
-  mine.forEach(id=>{ h+=card(id, key, cur===id, /^[uwml]:/.test(id)?'من صوري':'من خلفياتي', ''); });
+function nodeName(t){ return ({'all':'الكل','cat:tpl':'القوالب','cat:tpl:dark':'القوالب الداكنة','cat:tpl:light':'القوالب الفاتحة','cat:mine':'خلفياتي الإسلامية','cat:photo':'صوري','cat:photo:up':'صوري المرفوعة','cat:photo:web':'صور الإنترنت','cat:fav':'المفضلة'})[t] || (t.startsWith('cat:mine:')?'الخلفيات ال'+(BG.PAL[+t.slice(9)]||{}).n:lookName(t)); }
+window.lkNodeName=nodeName;
+// ملخص الاختيار في سطر واحد
+window.lkSummary=sel=>{ sel=sel&&sel.length?sel:['all']; const n=expand(sel).size; const names=sel.slice(0,2).map(nodeName).join('، ')+(sel.length>2?' و'+dg(sel.length-2)+' أخرى':''); return names+' — '+dg(n)+(n===1?' خلفية':' خلفية'); };
+// شجرة الاختيار: مستوى الفئات قائمة بخانات، ومستوى العناصر صور مصغّرة
+window.lkTreeHTML=(key, sel, at)=>{
+  sel=sel&&sel.length?sel:['all']; const cov=expand(sel), hid=cfg.lk2.hidden||[], fav=favList();
+  const state=t=>{ const L=leaves(t); if(!L.length) return 'off'; const k=L.filter(x=>cov.has(x)).length; return k===L.length?'on':k?'part':'off'; };
+  const crumbs=[]; for(let p=at;p;p=parentOf(p)) crumbs.unshift(p);
+  let h=`<div class="lkTree"><div class="lkCrumb">${crumbs.map((c,i)=>i<crumbs.length-1?`<button data-tin="${key}" data-tok="${c}">${nodeName(c)}</button> ›`:`<b>${nodeName(c)}</b>`).join(' ')}</div>`;
+  const ch=at==='all'?kids('all').concat(['cat:fav']):kids(at);
+  if(!ch.length) return h+'<div class="d" style="padding:8px">لا يوجد شيء هنا بعد</div></div>';
+  if(ch.some(isCat)){
+    h+=ch.map(t=>{ const st=state(t), n=leaves(t).length; return `<div class="lkNode"><button class="lkChk ${st}" data-ttg="${key}" data-tok="${t}" aria-label="اختيار ${nodeName(t)}">${st==='on'?'✓':st==='part'?'−':''}</button><span>${nodeName(t)} <small>${dg(n)}</small></span>${n?`<button class="btn" data-tin="${key}" data-tok="${t}">دخول ›</button>`:''}</div>`; }).join('');
+  } else {
+    const land=isLand();
+    h+=`<div class="tplCards">`+ch.map(id=>`<div class="tplCard${land?' land':''}${cov.has(id)?' on':''}${hid.includes(id)?' hid':''}"><div class="tth" data-lth="${esc(id)}" data-lki="${key}" data-ttg="${key}" data-tok="${esc(id)}" role="button" tabindex="0"></div><div class="lkAct"><button data-fav="${esc(id)}" class="${fav.includes(id)?'on':''}" aria-label="المفضلة">★</button><button data-hide="${esc(id)}" class="${hid.includes(id)?'on':''}" aria-label="إخفاء من العشوائي">⊘</button></div><b>${esc(lookName(id))}</b></div>`).join('')+`</div>`;
+  }
   return h+'</div>';
 };
 function thumbBg(id){ // خلفية من خلفياتي كصورة مصغّرة
@@ -195,7 +251,7 @@ window.lookCardsBind=(S, pick)=>{
   const land=isLand(), now=Date.now(), gd=(SCREEN&&TIME&&ph)?gdata(now):sampleData();
   const sd=(SCREEN&&TIME) ? data(now,dayOf(now,0)) : {homeName:(cfg.rw&&cfg.rw.home)||'بيتنا العامر', city:cfg.loc.name||'', numeralStyle:cfg.clock.digits==='hindi'?'arabic-indic':'western', timeFormat:cfg.clock.h24?'24h':'12h'};
   S.querySelectorAll('[data-lth]').forEach(el=>{
-    const id=el.dataset.lth||'t:rawdah', info=(rowOf(el.dataset.lki||'all')||{}).info==='tpl'?'tpl':'mine';
+    const id=el.dataset.lth||'t:rawdah', rk=el.dataset.lki||'all', row=rk==='all'?cfg.lk2.all:(cfg.lk2.per[rk]||cfg.lk2.occ[rk]||{}), ri=row.info||'auto', info=ri==='tpl'||(ri==='auto'&&id.startsWith('t:'))?'tpl':'mine';
     const r=el.getBoundingClientRect(), w=r.width||110, h=r.height||176;
     const t=id.startsWith('t:')?THEMES.get(id.slice(2)):null;
     if(t && info==='tpl' && t.kind==='miqat' && window.MiqatTpl){ fonts(el); MiqatTpl.render(el,{templateId:t.id, orientation:land?'landscape':'portrait', width:w, height:h, nowMs:now, settings:sd, mode:'normal'}); return; }
@@ -203,7 +259,7 @@ window.lookCardsBind=(S, pick)=>{
     if(t){ el.innerHTML=THEMES.mineMock(themeFonts(t), land, gd); return; }
     el.innerHTML=thumbBg(id)+(info==='tpl'?'':`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 ${land?24:20}px 'Reem Kufi';text-shadow:0 0 4px #000;direction:ltr">${gd.hm}</div>`);
   });
-  S.querySelectorAll('[data-look]').forEach(el=>{ const go=()=>pick(el.dataset.lk, el.dataset.look); el.onclick=go; el.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
+
 };
 if(SCREEN) setTimeout(()=>window.applyAll&&applyAll(),0);
 if(SCREEN) window.addEventListener('resize',()=>{ if(tplActive()){ host._k=''; setTimeout(()=>tplRender(true),50); } });
