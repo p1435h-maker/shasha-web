@@ -388,6 +388,7 @@ function render(){
   if(needFit) fitAll();
 }
 function minuteTasks(now){
+  occDeco(); friDeco();
   if(window.tplLookChanged && tplLookChanged(now)) swapLook();
   applyBg();
   marquee(now);
@@ -782,7 +783,7 @@ function fetchMedia(){
 // تبديل الخلفية بتلاشٍ هادئ
 let swapping=false;
 function swapLook(){
-  const go=()=>{ layout(); window.tplApply&&tplApply(); applyBg(true); friDeco(); };
+  const go=()=>{ layout(); window.tplApply&&tplApply(); applyBg(true); friDeco(); occDeco(); };
   if(!cfg.lk2.fade || swapping || window.PREVIEW){ go(); return; }
   swapping=true; document.body.classList.add('lkfade');
   setTimeout(()=>{ go(); requestAnimationFrame(()=>{ document.body.classList.remove('lkfade'); swapping=false; }); }, 700);
@@ -801,6 +802,40 @@ function friDeco(){
   const r=Math.min(W,H)*.018;
   d.style.display='block';
   d.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%"><rect x="${i}" y="${i}" width="${W-2*i}" height="${H-2*i}" rx="${i*2}" fill="none" stroke="${g}" stroke-width="${Math.max(2,i*.35)}" stroke-opacity=".75"/><rect x="${i*2.2}" y="${i*2.2}" width="${W-4.4*i}" height="${H-4.4*i}" rx="${i*1.6}" fill="none" stroke="${g}" stroke-width="1" stroke-opacity=".45" stroke-dasharray="${i*.8} ${i*.6}"/>${st(W/2,i*1.1,r)}${st(W/2,H-i*1.1,r)}${st(i*1.1,H/2,r*.8)}${st(W-i*1.1,H/2,r*.8)}</svg>`;
+}
+// زينة المناسبات: قناديل وهلال في رمضان، وورود وألعاب نارية في عيد الفطر، وورود والكعبة في الأضحى
+let occDecoKey='';
+function occDeco(){
+  const occ=(cfg.occ.deco!==false && ph) ? occasionNow(Date.now()) : null, W=VW(), H=VH(), key=occ+'|'+W+'|'+H;
+  let d=$('occDeco');
+  if(!occ){ if(d) d.style.display='none'; occDecoKey=''; return; }
+  if(!d){ d=document.createElement('div'); d.id='occDeco'; $('root').appendChild(d); }
+  d.style.display='block'; if(key===occDecoKey) return; occDecoKey=key;
+  const m=Math.min(W,H), g='#F2C86B';
+  const lantern=(x,len,s,dl)=>`<g class="lnt" style="transform-origin:${x}px 0;animation-delay:${dl}s"><line x1="${x}" y1="0" x2="${x}" y2="${len}" stroke="${g}" stroke-width="${Math.max(1,s*.04)}" opacity=".8"/>
+    <g transform="translate(${x} ${len})"><path d="M${-s*.18} 0 H${s*.18} L${s*.1} ${s*.12} H${-s*.1}Z" fill="${g}"/>
+    <path d="M${-s*.3} ${s*.12} H${s*.3} L${s*.22} ${s*.72} H${-s*.22}Z" fill="#7A2E0E" stroke="${g}" stroke-width="${s*.03}"/>
+    <path d="M${-s*.2} ${s*.2} H${s*.2} L${s*.14} ${s*.64} H${-s*.14}Z" fill="#FFD98A" class="glow"/>
+    <path d="M0 ${s*.2} V${s*.64} M${-s*.17} ${s*.42} H${s*.17}" stroke="#7A2E0E" stroke-width="${s*.025}"/>
+    <path d="M${-s*.22} ${s*.72} H${s*.22} L${s*.12} ${s*.86} H${-s*.12}Z" fill="${g}"/><circle cy="${s*.93}" r="${s*.05}" fill="${g}"/></g></g>`;
+  const flower=(x,y,s,c)=>{ let p=''; for(let i=0;i<6;i++) p+=`<ellipse cx="0" cy="${-s*.32}" rx="${s*.2}" ry="${s*.34}" fill="${c}" opacity=".92" transform="rotate(${i*60})"/>`; return `<g transform="translate(${x} ${y})">${p}<circle r="${s*.17}" fill="#F7D774"/></g>`; };
+  const leaf=(x,y,s,r)=>`<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0 Q${s*.5} ${-s*.35} ${s} 0 Q${s*.5} ${s*.35} 0 0Z" fill="#3E8E5E" opacity=".9"/>`;
+  const bouquet=(x,y,s,flip)=>`<g transform="translate(${x} ${y}) scale(${flip?-1:1} 1)">${leaf(0,0,s*.9,-30)}${leaf(0,0,s*.8,-80)}${flower(s*.55,-s*.35,s*.42,'#ED93B1')}${flower(s*.1,-s*.75,s*.36,'#F4C0D1')}${flower(s*.85,-s*.85,s*.3,'#FAECE7')}</g>`;
+  const firework=(x,y,r,c,dl)=>{ let l=''; for(let i=0;i<14;i++){ const an=i*Math.PI/7; l+=`<line x1="${(Math.cos(an)*r*.25).toFixed(1)}" y1="${(Math.sin(an)*r*.25).toFixed(1)}" x2="${(Math.cos(an)*r).toFixed(1)}" y2="${(Math.sin(an)*r).toFixed(1)}" stroke="${c}" stroke-width="${Math.max(1.5,r*.04)}" stroke-linecap="round"/>`; } return `<g transform="translate(${x} ${y})"><g class="fw" style="animation-delay:${dl}s">${l}<circle r="${r*.08}" fill="#fff"/></g></g>`; };
+  const kaaba=(x,y,s)=>`<g transform="translate(${x} ${y})"><path d="M0 ${-s*.62} L${s*.46} ${-s*.5} L${s*.46} ${s*.18} L0 ${s*.3}Z" fill="#141414"/><path d="M0 ${-s*.62} L${-s*.42} ${-s*.52} L${-s*.42} ${s*.16} L0 ${s*.3}Z" fill="#232323"/><path d="M0 ${-s*.62} L${s*.46} ${-s*.5} L0 ${-s*.4} L${-s*.42} ${-s*.52}Z" fill="#2c2c2c"/>
+    <path d="M0 ${-s*.38} L${s*.46} ${-s*.27} L${s*.46} ${-s*.19} L0 ${-s*.3}Z M0 ${-s*.38} L${-s*.42} ${-s*.29} L${-s*.42} ${-s*.21} L0 ${-s*.3}Z" fill="${g}"/>
+    <path d="M${s*.14} ${-s*.12} L${s*.3} ${-s*.15} L${s*.3} ${s*.14} L${s*.14} ${s*.18}Z" fill="${g}" opacity=".9"/><ellipse cx="0" cy="${s*.34}" rx="${s*.75}" ry="${s*.08}" fill="#000" opacity=".25"/></g>`;
+  let svg='';
+  if(occ==='ramadan'){
+    const s=m*.11, xs=W>H?[.04,.1,.9,.96]:[.06,.15,.85,.94], ls=[.13,.05,.05,.13];
+    xs.forEach((f,i)=>{ svg+=lantern(W*f, ls[i]*H, s*(i===0||i===3?1:.82), (i*.7).toFixed(1)); });
+    const r=m*.045, cx=W*.27, cy=H*.07; svg+=`<defs><mask id="mcut"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="${cx+r*.45}" cy="${cy-r*.2}" r="${r*.88}" fill="#000"/></mask></defs><circle cx="${cx}" cy="${cy}" r="${r}" fill="#F7E3A1" mask="url(#mcut)" opacity=".9"/>`;
+  } else {
+    const by=H*.9, bs=m*.18;
+    if(occ==='eid'){ svg+=bouquet(m*.01, by, bs, false)+bouquet(W-m*.01, by, bs, true)+firework(W*.16,H*.14,m*.1,'#F2C86B',0)+firework(W*.84,H*.1,m*.09,'#ED93B1',1.1)+firework(W*.5,H*.2,m*.07,'#85B7EB',2.2); }
+    else svg+=kaaba(m*.13, by-m*.02, m*.16)+bouquet(W-m*.01, by, bs, true);
+  }
+  d.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">${svg}</svg>`;
 }
 // ---------------- التذكيرات ----------------
 const FRI_SUNNAH=[
@@ -896,7 +931,7 @@ function applyAll(){
   dayCache={};
   try{ A&&A.setOrientation(cfg.orient); }catch(e){}
   layout(); applyBg(true); minuteTasks(Date.now());
-  window.tplApply&&tplApply(); layout(); applyBg(true); friDeco();
+  window.tplApply&&tplApply(); layout(); applyBg(true); friDeco(); occDeco();
   $('date').textContent=dateText(Date.now());
   $('clock').innerHTML=''; $('clock')._k=''; $('rem').innerHTML='';
   if(cfg.show.hadith) hadithBox();

@@ -58,7 +58,7 @@ const DEF = {
   custom: [],
   had: {every:40},
   vr: {on:false, every:10, clips:[], tts:true},
-  occ: {ramadan:true, eid:true, fasting:{arafah:true, tasua:true, ashura:true, d11:true, monthu:false, white:false, shawwal:false}, greetEvery:2},
+  occ: {ramadan:true, eid:true, fasting:{arafah:true, tasua:true, ashura:true, d11:true, monthu:false, white:false, shawwal:false}, deco:true, greetEvery:2},
   night: {on:false, after:90, before:30, dim:0.03},
   pulse: {on:true, every:15, count:3, pal:'rainbow'},
   bg: {fav:['p:0:0','p:1:1','p:2:2','p:5:4','p:4:3','p:13:6','p:8:9','p:9:8','p:14:5','p:3:7','p:15:2','p:16:1','q:0:0','q:1:1','q:2:2','q:5:3','q:11:6','q:3:9','q:4:2','q:6:0','q:7:1','p:6:10','q:0:11'],
