@@ -1,7 +1,7 @@
 // شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
 // AboEliasEduApps-AEEA
 'use strict';
-const WEB_VER = '11';
+const WEB_VER = '12';
 const A = window.Android || null;
 const $ = id => document.getElementById(id);
 const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
