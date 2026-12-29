@@ -105,10 +105,10 @@ function loadThumbs(){
 function status(){
   window.lastPingV=lastPing&&lastPing.v; if(window.rSigUpd) rSigUpd();
   const e=$('rStatus'); if(!e) return;
-  const V='صفحة التحكم: الإصدار '+dg(WEB_VER);
-  if(!lastPing){ e.textContent='لم تصل إشارة من الشاشة بعد — '+V+' — AboEliasEduApps-AEEA'; return; }
-  const m=Math.round((Date.now()-lastPing.t)/60000);
-  e.textContent=(m<=7?'الشاشة متصلة ✓':'الشاشة غير متصلة منذ '+dg(m)+' دقيقة')+(lastPing.loc?' — '+lastPing.loc:'')+' — '+(lastPing.v?'الشاشة: الإصدار '+dg(lastPing.v)+(String(lastPing.v)!==WEB_VER?' (ستتحدث خلال دقائق)':'')+' — ':'')+V+' — AboEliasEduApps-AEEA';
+  if(!lastPing){ e.textContent='لم تصل إشارة من الشاشة بعد'; return; }
+  const m=Math.round((Date.now()-lastPing.t)/60000), sv=lastPing.v?String(lastPing.v):'';
+  const ver = !sv ? '' : sv===WEB_VER ? ' — الإصدار '+dg(sv) : ' — الشاشة على الإصدار '+dg(sv)+' (ستتحدث خلال دقائق)';
+  e.textContent=(m<=7?'الشاشة متصلة ✓':'الشاشة غير متصلة منذ '+dg(m)+' دقيقة')+(lastPing.loc?' — '+lastPing.loc:'')+ver;
 }
 window.onSettingsDrawn=()=>status();
 setInterval(status, 30000);
