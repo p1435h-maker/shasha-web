@@ -983,6 +983,7 @@ setInterval(checkVersion, 15*60000);
 
 // ---------------- البدء ----------------
 function applyAll(){
+  { const s=$('sig'); if(s) s.textContent='AboEliasEduApps-AEEA — الإصدار '+dg(WEB_VER); }
   dayCache={};
   try{ A&&A.setOrientation(cfg.orient); }catch(e){}
   layout(); applyBg(true); minuteTasks(Date.now());

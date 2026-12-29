@@ -163,7 +163,7 @@ body.pvOff #settings{top:40px!important}
 <body>
 <div id="pvBar"><div id="pvBox"><iframe id="pvF" title="معاينة الشاشة" tabindex="-1"></iframe></div><button id="pvTog" class="btn">إخفاء المعاينة</button></div>
 <div id="settings"></div>
-<div id="cover"><h2>شاشة ميقاتي</h2><p id="coverTxt">جارٍ الاتصال بالشاشة…</p><div class="sig">AboEliasEduApps-AEEA</div></div>
+<div id="cover"><h2>شاشة ميقاتي</h2><p id="coverTxt">جارٍ الاتصال بالشاشة…</p><div class="sig">AboEliasEduApps-AEEA — الإصدار <span id="coverVer"></span></div></div>
 <div id="rec"><div class="box"><h3 id="recTitle">تسجيل</h3><div style="color:#cde;font-size:15px">اضغط الزر الأحمر وتكلم، ثم اضغطه مرة أخرى للإيقاف</div><button id="recBtn">تسجيل</button><div id="recT"></div><audio id="recPlay" controls style="width:100%;margin-top:10px;display:none"></audio><div class="row" style="justify-content:center;gap:10px;border:none"><button class="btn p" id="recSave" style="display:none">حفظ وإرسال</button><button class="btn" id="recCancel">إلغاء</button></div></div></div>
 <input type="file" id="fileIn" style="display:none">
 <div id="toast"></div>
@@ -179,6 +179,6 @@ body.pvOff #settings{top:40px!important}
 <script src="tpl.js"></script>
 <script src="ai.js"></script>
 <script src="settings.js"></script>
-<script>remoteStart();</script>
+<script>remoteStart(); try{ document.getElementById('coverVer').textContent=WEB_VER; }catch(e){}</script>
 </body>
 </html>
