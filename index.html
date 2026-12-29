@@ -98,6 +98,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#04342C;color:var(--
 .layer.on{display:flex}
 #full{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(5*var(--vh)) calc(6*var(--vw)) calc(7*var(--vh));text-shadow:var(--sh);overflow:hidden}
 #fullIn{width:100%}
+#full.scroll{justify-content:flex-start}
+#full.scroll #fullIn{will-change:transform}
 body.fullon #main,body.fullon #marquee{visibility:hidden}
 #full.fade{animation:fin .8s ease}
 @keyframes fin{from{opacity:0}to{opacity:1}}

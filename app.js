@@ -485,16 +485,33 @@ function showFull(kind, top, txt, src, big, cd){
     fitFull();
   } else if(cd!==undefined && $('fullCd').textContent!==cd){ $('fullCd').textContent=cd; }
 }
+// ملء الشاشة بأكبر خط ممكن؛ والنص الطويل يبقى بخط كبير مثل النص القصير ويصعد تدريجيًا حتى نهايته
+const REF_TXT='سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ';
+let refSz={}, fullNeed=0;
+const SCROLL_SPD={slow:3, mid:2.2, fast:1.5}; // ثوانٍ لكل سطر
+function fitSize(f, inn, avH, avW, H){ let lo=10, hi=H*.2, best=lo; for(let i=0;i<16;i++){ const m=(lo+hi)/2; f.style.fontSize=m+'px'; if(inn.scrollHeight<=avH && inn.scrollWidth<=avW+1){best=m;lo=m;} else hi=m; } return Math.floor(best); }
 function fitFull(){
-  const f=$('full'), H=VH();
+  const f=$('full'), H=VH(), inn=$('fullIn'), tx=$('fullTxt');
   $('fullTop').style.fontSize='.32em'; $('fullSrc').style.fontSize='.36em'; $('fullCd').style.fontSize=$('fullCd').textContent?'1.3em':'0';
-  $('fullTxt').style.fontSize=$('fullTxt').className==='big'?'1.25em':'1em';
-  // ملء الشاشة بأكبر خط ممكن
-  const inn=$('fullIn'), cs=getComputedStyle(f), avH=f.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom), avW=inn.clientWidth;
-  let lo=10, hi=H*.2, best=lo;
-  for(let i=0;i<16;i++){ const m=(lo+hi)/2; f.style.fontSize=m+'px'; if(inn.scrollHeight<=avH && inn.scrollWidth<=avW+1){best=m;lo=m;} else hi=m; }
-  f.style.fontSize=Math.floor(best)+'px';
+  tx.style.fontSize=tx.className==='big'?'1.25em':'1em';
+  f.classList.remove('scroll'); inn.style.transition='none'; inn.style.transform=''; clearTimeout(f._sc); fullNeed=0;
+  const cs=getComputedStyle(f), avH=f.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom), avW=inn.clientWidth;
+  let best=fitSize(f, inn, avH, avW, H);
+  if(tx.className==='big' || cfg.dhikr.scroll==='off'){ f.style.fontSize=best+'px'; return; }
+  // حجم النص القصير المعتاد على هذه الشاشة
+  const rk=Math.round(avW)+'x'+Math.round(avH);
+  if(!refSz[rk]){ const t0=tx.textContent, s0=$('fullSrc').textContent; tx.textContent=REF_TXT; $('fullSrc').textContent='متفق عليه'; refSz[rk]=fitSize(f, inn, avH, avW, H); tx.textContent=t0; $('fullSrc').textContent=s0; }
+  const ref=refSz[rk];
+  if(best>=ref*.85){ f.style.fontSize=best+'px'; return; }
+  f.style.fontSize=ref+'px'; f.classList.add('scroll');
+  const off=inn.scrollHeight-avH; if(off<=0) return;
+  const lineH=parseFloat(getComputedStyle(tx).lineHeight)||ref*1.6, spd=SCROLL_SPD[cfg.dhikr.scroll]||2.2;
+  const hold=2500, move=Math.max(4000, off/lineH*spd*1000);
+  fullNeed=hold+move+3000; // وقت عرض النص كاملًا
+  f._sc=setTimeout(()=>{ inn.style.transition='transform '+(move/1000)+'s linear'; inn.style.transform='translateY(-'+off+'px)'; }, hold);
 }
+// وقت العرض: المدة المقررة، أو أطول قليلًا إن احتاج النص الطويل وقتًا ليكتمل
+const fullDur=ms=>Math.max(ms, fullNeed);
 function hideFull(){ const f=$('full'); f.classList.remove('on'); f._k=''; document.body.classList.remove('fullon'); }
 function pool(now){
   const D=dayOf(now,0), C=CONTENT, items=[];
@@ -537,7 +554,7 @@ function phaseLayers(now){
     return; }
   quiet.classList.remove('on');
   if(p==='after'){
-    if(now>=afterNext){ const C=CONTENT.after, x=C[afterIdx++%C.length]; showFull('after','أذكار بعد الصلاة', x.t, x.s); afterNext=now+20000; }
+    if(now>=afterNext){ const C=CONTENT.after, x=C[afterIdx++%C.length]; showFull('after','أذكار بعد الصلاة', x.t, x.s); afterNext=now+fullDur(20000); }
     return;
   }
   if(p==='iqwait'){ hideFull(); return; }
@@ -552,8 +569,8 @@ function phaseLayers(now){
     let it;
     if(sp && dhikrCount%Math.max(1,cfg.occ.greetEvery)===0) it=sp;
     else { const P=pool(now); it=P[Math.floor(Math.random()*P.length)]; }
-    if(it){ showFull('dhikr', it.top, it.t, it.s, !!it.big); dhikrUntil=now+cfg.dhikr.durS*1000; }
-    nextDhikr=now+Math.max(cfg.dhikr.everyS, cfg.dhikr.durS+5)*1000;
+    if(it){ showFull('dhikr', it.top, it.t, it.s, !!it.big); dhikrUntil=now+fullDur(cfg.dhikr.durS*1000); }
+    nextDhikr=Math.max(now+Math.max(cfg.dhikr.everyS, cfg.dhikr.durS+5)*1000, (dhikrUntil||now)+5000);
   }
 }
 // مربع الحديث (الوضع العادي)
@@ -935,7 +952,7 @@ function reminders(now){
     if(remSeen[key]) continue; remSeen[key]=1;
     if(r.every===0 && k>0) continue;
     const c=remContent(r, k+Math.floor(w[0]/86400000));
-    if(r.how!=='sound'){ showFull('rem', c.top, c.t, c.s); remUntil=now+Math.max(5,r.dur||15)*1000; nextDhikr=Math.max(nextDhikr, remUntil+20000); }
+    if(r.how!=='sound'){ showFull('rem', c.top, c.t, c.s); remUntil=now+fullDur(Math.max(5,r.dur||15)*1000); nextDhikr=Math.max(nextDhikr, remUntil+20000); }
     if(r.how!=='screen') remSound(r);
     return r.how!=='sound';
   }
@@ -955,7 +972,7 @@ function runCmd(c){
   else if(c.type==='lknext') lkNext();
   else if(c.type==='deco') decoShow(true);
   else if(c.type==='lkpin') lkPin();
-  else if(c.type==='rem'){ const r=(cfg.rem2||[]).find(x=>x.id===c.arg); if(r){ const x=remContent(r,0); if(r.how!=='sound'){ showFull('rem', x.top, x.t, x.s); remUntil=Date.now()+Math.max(5,r.dur||15)*1000; } if(r.how!=='screen') remSound(r); } }
+  else if(c.type==='rem'){ const r=(cfg.rem2||[]).find(x=>x.id===c.arg); if(r){ const x=remContent(r,0); if(r.how!=='sound'){ showFull('rem', x.top, x.t, x.s); remUntil=Date.now()+fullDur(Math.max(5,r.dur||15)*1000); } if(r.how!=='screen') remSound(r); } }
 }
 function ping(){ Sync.put('/ping', {t:Date.now(), v:WEB_VER, apk:(A&&A.version)?A.version():'', loc:cfg.loc.name, w:Math.round(VW()), h:Math.round(VH())}).catch(()=>{}); }
 function startSync(){

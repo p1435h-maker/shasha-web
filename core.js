@@ -1,7 +1,7 @@
 // شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
 // AboEliasEduApps-AEEA
 'use strict';
-const WEB_VER = '12';
+const WEB_VER = '13';
 const A = window.Android || null;
 const $ = id => document.getElementById(id);
 const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
@@ -56,7 +56,7 @@ const DEF = {
   jum: {iq:0, quiet:45},
   adhanScr: 3, prayMin: 10, afterMin: 5,
   snd: {pre:true, takbeer:true, toot:true, voice:true, vol:0.9, takbeerFile:'', voiceFile:'', on:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true}},
-  dhikr: {on:true, everyS:60, durS:15, off:{}},
+  dhikr: {on:true, everyS:60, durS:15, off:{}, scroll:'mid'},
   custom: [],
   had: {every:40},
   vr: {on:false, every:10, clips:[], tts:true},
