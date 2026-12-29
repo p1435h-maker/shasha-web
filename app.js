@@ -474,8 +474,8 @@ setInterval(()=>{ if(homeItems(Date.now()).length>1) bannerBlk(Date.now()); }, 8
 
 // ---------------- الطبقات الكاملة (أذان، إقامة، صلاة، أذكار) ----------------
 let dhikrUntil=0, nextDhikr=Date.now()+20000, dhikrCount=0, afterIdx=0, afterNext=0, lastPhase='';
-function showFull(kind, top, txt, src, big, cd){
-  const f=$('full');
+function showFull(kind, top, txt, src, big, cd, dur){
+  const f=$('full'); f._dur=dur||15000;
   const key=kind+'|'+top+'|'+txt+'|'+src;
   if(!f.classList.contains('on')){ f.classList.add('on','fade'); document.body.classList.add('fullon'); }
   if(f._k!==key){
@@ -488,7 +488,7 @@ function showFull(kind, top, txt, src, big, cd){
 // ملء الشاشة بأكبر خط ممكن؛ والنص الطويل يبقى بخط كبير مثل النص القصير ويصعد تدريجيًا حتى نهايته
 const REF_TXT='سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ';
 let refSz={}, fullNeed=0;
-const SCROLL_SPD={slow:3, mid:2.2, fast:1.5}; // ثوانٍ لكل سطر
+const READ_WPS={slow:1.4, mid:1.9, fast:2.6}; // كلمات في الثانية لقارئ الشاشة
 function fitSize(f, inn, avH, avW, H){ let lo=10, hi=H*.2, best=lo; for(let i=0;i<16;i++){ const m=(lo+hi)/2; f.style.fontSize=m+'px'; if(inn.scrollHeight<=avH && inn.scrollWidth<=avW+1){best=m;lo=m;} else hi=m; } return Math.floor(best); }
 function fitFull(){
   const f=$('full'), H=VH(), inn=$('fullIn'), tx=$('fullTxt');
@@ -505,9 +505,16 @@ function fitFull(){
   if(best>=ref*.85){ f.style.fontSize=best+'px'; return; }
   f.style.fontSize=ref+'px'; f.classList.add('scroll');
   const off=inn.scrollHeight-avH; if(off<=0) return;
-  const lineH=parseFloat(getComputedStyle(tx).lineHeight)||ref*1.6, spd=SCROLL_SPD[cfg.dhikr.scroll]||2.2;
-  const hold=2500, move=Math.max(4000, off/lineH*spd*1000);
-  fullNeed=hold+move+3000; // وقت عرض النص كاملًا
+  // المرحلة ١: يبقى ثابتًا حتى يقرأ القارئ ما ظهر منه؛ المرحلة ٢: يصعد بما يناسب بقية المدة المقررة،
+  // وإن كان النص أطول من أن يُقرأ فيها يُبطَّأ الصعود ويُزاد الوقت؛ المرحلة ٣: يبقى آخره ظاهرًا قليلًا
+  const wps=READ_WPS[cfg.dhikr.scroll]||1.9, words=(tx.textContent.match(/\S+/g)||[]).length;
+  const visFrac=Math.max(.15, Math.min(1, (avH - tx.offsetTop) / Math.max(1, tx.offsetHeight)));
+  const visW=Math.round(words*visFrac), restW=Math.max(1, words-visW);
+  const hold=Math.max(3000, (1+visW/wps)*1000), end=3000;
+  const readMove=restW/wps*1000, plan=f._dur||15000;
+  const move=Math.max(readMove, plan-hold-end, 4000);
+  fullNeed=hold+move+end; // وقت عرض النص كاملًا
+  f._plan={hold, move, end, words, visW};
   f._sc=setTimeout(()=>{ inn.style.transition='transform '+(move/1000)+'s linear'; inn.style.transform='translateY(-'+off+'px)'; }, hold);
 }
 // وقت العرض: المدة المقررة، أو أطول قليلًا إن احتاج النص الطويل وقتًا ليكتمل
@@ -554,7 +561,7 @@ function phaseLayers(now){
     return; }
   quiet.classList.remove('on');
   if(p==='after'){
-    if(now>=afterNext){ const C=CONTENT.after, x=C[afterIdx++%C.length]; showFull('after','أذكار بعد الصلاة', x.t, x.s); afterNext=now+fullDur(20000); }
+    if(now>=afterNext){ const C=CONTENT.after, x=C[afterIdx++%C.length]; showFull('after','أذكار بعد الصلاة', x.t, x.s, false, undefined, 20000); afterNext=now+fullDur(20000); }
     return;
   }
   if(p==='iqwait'){ hideFull(); return; }
@@ -569,7 +576,7 @@ function phaseLayers(now){
     let it;
     if(sp && dhikrCount%Math.max(1,cfg.occ.greetEvery)===0) it=sp;
     else { const P=pool(now); it=P[Math.floor(Math.random()*P.length)]; }
-    if(it){ showFull('dhikr', it.top, it.t, it.s, !!it.big); dhikrUntil=now+fullDur(cfg.dhikr.durS*1000); }
+    if(it){ showFull('dhikr', it.top, it.t, it.s, !!it.big, undefined, cfg.dhikr.durS*1000); dhikrUntil=now+fullDur(cfg.dhikr.durS*1000); }
     nextDhikr=Math.max(now+Math.max(cfg.dhikr.everyS, cfg.dhikr.durS+5)*1000, (dhikrUntil||now)+5000);
   }
 }
@@ -952,7 +959,7 @@ function reminders(now){
     if(remSeen[key]) continue; remSeen[key]=1;
     if(r.every===0 && k>0) continue;
     const c=remContent(r, k+Math.floor(w[0]/86400000));
-    if(r.how!=='sound'){ showFull('rem', c.top, c.t, c.s); remUntil=now+fullDur(Math.max(5,r.dur||15)*1000); nextDhikr=Math.max(nextDhikr, remUntil+20000); }
+    if(r.how!=='sound'){ showFull('rem', c.top, c.t, c.s, false, undefined, Math.max(5,r.dur||15)*1000); remUntil=now+fullDur(Math.max(5,r.dur||15)*1000); nextDhikr=Math.max(nextDhikr, remUntil+20000); }
     if(r.how!=='screen') remSound(r);
     return r.how!=='sound';
   }
@@ -972,7 +979,7 @@ function runCmd(c){
   else if(c.type==='lknext') lkNext();
   else if(c.type==='deco') decoShow(true);
   else if(c.type==='lkpin') lkPin();
-  else if(c.type==='rem'){ const r=(cfg.rem2||[]).find(x=>x.id===c.arg); if(r){ const x=remContent(r,0); if(r.how!=='sound'){ showFull('rem', x.top, x.t, x.s); remUntil=Date.now()+fullDur(Math.max(5,r.dur||15)*1000); } if(r.how!=='screen') remSound(r); } }
+  else if(c.type==='rem'){ const r=(cfg.rem2||[]).find(x=>x.id===c.arg); if(r){ const x=remContent(r,0); if(r.how!=='sound'){ showFull('rem', x.top, x.t, x.s, false, undefined, Math.max(5,r.dur||15)*1000); remUntil=Date.now()+fullDur(Math.max(5,r.dur||15)*1000); } if(r.how!=='screen') remSound(r); } }
 }
 function ping(){ Sync.put('/ping', {t:Date.now(), v:WEB_VER, apk:(A&&A.version)?A.version():'', loc:cfg.loc.name, w:Math.round(VW()), h:Math.round(VH())}).catch(()=>{}); }
 function startSync(){
