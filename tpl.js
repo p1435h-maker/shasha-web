@@ -11,7 +11,7 @@ const css=`
 #tplHost{position:absolute;inset:0;display:none;z-index:5;overflow:hidden}
 body.tplOn #tplHost{display:block}
 body.tplOn #main,body.tplOn #marquee,body.tplOn #sig,body.tplOn #topbar,body.tplOn:not(.genC) #ov,body.tplOn:not(.genC) #scrim{display:none!important}
-#tplSig{position:absolute;z-index:7;left:0;right:0;bottom:2px;text-align:center;font:12px 'Roboto Mono',monospace;letter-spacing:.05em;opacity:.55;pointer-events:auto;display:none}
+#tplSig{position:absolute;z-index:7;left:0;right:0;bottom:0;padding:14px 0 3px;text-align:center;font:12px 'Roboto Mono',monospace;letter-spacing:.05em;opacity:.55;pointer-events:auto;display:none}
 #tplDot{position:absolute;z-index:7;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:#E24B4A;border:2px solid rgba(255,255,255,.55);display:none}
 body.tplOn #tplSig,body.tplOn #tplDot{display:block}
 body.tplOn #pulses{z-index:6;opacity:.75}

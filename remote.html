@@ -149,6 +149,9 @@ body.pvOff #settings{top:40px!important}
 #cover{position:fixed;inset:0;z-index:90;background:#0b1512;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:14px}
 #cover h2{color:#FAC775;font-size:24px}
 #cover p{font-size:17px;line-height:1.8;color:#cde}
+#rSig{position:fixed;left:0;right:0;bottom:0;z-index:99999;text-align:center;font:12px 'Roboto Mono',monospace;color:#8fb;background:rgba(6,20,17,.92);padding:5px 0;border-top:1px solid #1d4a40;letter-spacing:.03em}
+body{padding-bottom:30px}
+#settings{bottom:27px!important}
 #cover .sig{font-family:'Roboto Mono',monospace;color:#8fb;font-size:12px}
 #rec{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center}
 #rec .box{background:#11211d;border:1px solid #2b6b5c;border-radius:16px;padding:22px;width:min(92vw,420px);text-align:center}
@@ -179,6 +182,7 @@ body.pvOff #settings{top:40px!important}
 <script src="tpl.js"></script>
 <script src="ai.js"></script>
 <script src="settings.js"></script>
-<script>remoteStart(); try{ document.getElementById('coverVer').textContent=WEB_VER; }catch(e){}</script>
+<div id="rSig"></div>
+<script>remoteStart(); try{ document.getElementById('coverVer').textContent=WEB_VER; window.rSigUpd=()=>{ const e=document.getElementById('rSig'); if(!e) return; const sv=window.lastPingV; e.textContent='AboEliasEduApps-AEEA — الإصدار '+dg(WEB_VER)+(sv&&String(sv)!==WEB_VER?' (الشاشة: '+dg(sv)+')':''); }; rSigUpd(); }catch(e){}</script>
 </body>
 </html>

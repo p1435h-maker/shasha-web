@@ -103,6 +103,7 @@ function loadThumbs(){
   ks.forEach(k=>{ if(MEDIA[k]) return; Sync.get('/media/'+k).then(m=>{ if(m&&m.d){ MEDIA[k]=m.d; pvSend(); if(document.querySelector('[data-gk="u"].on')) redrawSettings(); } }).catch(()=>{}); });
 }
 function status(){
+  window.lastPingV=lastPing&&lastPing.v; if(window.rSigUpd) rSigUpd();
   const e=$('rStatus'); if(!e) return;
   const V='صفحة التحكم: الإصدار '+dg(WEB_VER);
   if(!lastPing){ e.textContent='لم تصل إشارة من الشاشة بعد — '+V+' — AboEliasEduApps-AEEA'; return; }
