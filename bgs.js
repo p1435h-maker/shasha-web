@@ -70,6 +70,7 @@
     if(kind==='p'){const P=PAL[+b]||PAL[0];return {base:P.bg,img:svgURL(PATTERNS[+a].f(P.ln)),svg:'',light:lum(P.bg)>.4,photo:false}}
     if(kind==='q'){const P=PAL[+b]||PAL[0];return {base:P.bg,img:'none',svg:PARTIALS[+a].f(P.ln,W,H),light:lum(P.bg)>.4,photo:false}}
     if(kind==='o'){const O=OCC[a];return {base:O.bg,img:O.pat!=null?svgURL(PATTERNS[O.pat].f(O.ln).replace(/stroke-opacity='[.\d]+'/g,"stroke-opacity='.12'")):'none',svg:O.f(O.ln,W,H),light:false,photo:false}}
+    if(kind==='a'){ const B=(window.cfg&&cfg.aiBg||{})[a]; if(!B||!B.svg) return build('p:0:0',W,H); return {base:B.base||'#0f3d33',img:svgURL(B.svg),svg:'',light:!!B.light,photo:false}; }
     if(kind==='u'||kind==='w'||kind==='m'||kind==='l'){ const u=window.mediaURL?mediaURL(id):id.slice(2); if(!u) return build('p:0:0',W,H); return {base:'#000',img:'url("'+u+'")',svg:'',light:false,photo:true}}
     return build('p:0:0',W,H);
   }

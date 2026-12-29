@@ -60,8 +60,9 @@ function kids(tok){
   if(tok==='cat:tpl:light') return THEMES.list.filter(t=>t.light).map(t=>'t:'+t.id);
   if(tok==='cat:mine') return BG.PAL.map((_,n)=>'cat:mine:'+n);
   if(tok.startsWith('cat:mine:')){ const n=tok.slice(9); return BG.PATTERNS.map((_,i)=>'p:'+i+':'+n).concat(BG.PARTIALS.map((_,i)=>'q:'+i+':'+n)); }
-  if(tok==='cat:photo') return ['cat:photo:up','cat:photo:web'];
-  if(tok==='cat:photo:up') return photoIds().filter(id=>!id.startsWith('w:'));
+  if(tok==='cat:photo') return ['cat:photo:up','cat:photo:web','cat:photo:ai'];
+  if(tok==='cat:photo:up') return photoIds().filter(id=>!id.startsWith('w:')&&!id.startsWith('a:'));
+  if(tok==='cat:photo:ai') return photoIds().filter(id=>id.startsWith('a:'));
   if(tok==='cat:photo:web') return photoIds().filter(id=>id.startsWith('w:'));
   if(tok==='cat:fav') return favList();
   return [];
@@ -73,7 +74,7 @@ function parentOf(t){
   if(t.startsWith('cat:tpl:')) return 'cat:tpl'; if(t.startsWith('cat:mine:')) return 'cat:mine'; if(t.startsWith('cat:photo:')) return 'cat:photo';
   if(t.startsWith('t:')){ const x=THEMES.get(t.slice(2)); return x&&x.light?'cat:tpl:light':'cat:tpl:dark'; }
   if(/^[pq]:/.test(t)) return 'cat:mine:'+t.split(':')[2];
-  return t.startsWith('w:')?'cat:photo:web':'cat:photo:up';
+  return t.startsWith('w:')?'cat:photo:web':t.startsWith('a:')?'cat:photo:ai':'cat:photo:up';
 }
 function leaves(t){ return isCat(t) ? kids(t).flatMap(leaves) : [t]; }
 function expand(sel){ const S=new Set(); (sel&&sel.length?sel:['all']).forEach(t=>leaves(t).forEach(x=>S.add(x))); return S; }
@@ -219,9 +220,9 @@ window.tplRender=(force)=>{
 const LBL={all:'جميع الصلوات', fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء',ramadan:'رمضان',eid:'العيدان',friday:'الجمعة'};
 window.LOOK_LBL=LBL;
 const isLand=()=>SCREEN?VW()>VH():false;
-function lookName(id){ if(!id) return ''; if(id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); return t?t.name:''; } if(/^[uwml]:/.test(id)) return 'صورة'; if(id.startsWith('o:')) return 'خلفية مناسبة'; const p=id.split(':'); return 'خلفية '+((BG.PAL[+p[2]]||{}).n||''); }
+function lookName(id){ if(!id) return ''; if(id.startsWith('t:')){ const t=THEMES.get(id.slice(2)); return t?t.name:''; } if(id.startsWith('a:')) return ((cfg.aiBg||{})[id.slice(2)]||{}).name||'خلفية مصممة'; if(/^[uwml]:/.test(id)) return 'صورة'; if(id.startsWith('o:')) return 'خلفية مناسبة'; const p=id.split(':'); return 'خلفية '+((BG.PAL[+p[2]]||{}).n||''); }
 window.lookName=lookName;
-function nodeName(t){ return ({'all':'الكل','cat:tpl':'القوالب','cat:tpl:dark':'القوالب الداكنة','cat:tpl:light':'القوالب الفاتحة','cat:mine':'خلفياتي الإسلامية','cat:photo':'صوري','cat:photo:up':'صوري المرفوعة','cat:photo:web':'صور الإنترنت','cat:fav':'المفضلة'})[t] || (t.startsWith('cat:mine:')?'الخلفيات ال'+(BG.PAL[+t.slice(9)]||{}).n:lookName(t)); }
+function nodeName(t){ return ({'all':'الكل','cat:tpl':'القوالب','cat:tpl:dark':'القوالب الداكنة','cat:tpl:light':'القوالب الفاتحة','cat:mine':'خلفياتي الإسلامية','cat:photo':'صوري','cat:photo:up':'صوري المرفوعة','cat:photo:web':'صور الإنترنت','cat:photo:ai':'خلفيات الذكاء الاصطناعي','cat:fav':'المفضلة'})[t] || (t.startsWith('cat:mine:')?'الخلفيات ال'+(BG.PAL[+t.slice(9)]||{}).n:lookName(t)); }
 window.lkNodeName=nodeName;
 // ملخص الاختيار في سطر واحد
 window.lkSummary=sel=>{ sel=sel&&sel.length?sel:['all']; const n=expand(sel).size; const names=sel.slice(0,2).map(nodeName).join('، ')+(sel.length>2?' و'+dg(sel.length-2)+' أخرى':''); return names+' — '+dg(n)+(n===1?' خلفية':' خلفية'); };
@@ -243,6 +244,7 @@ window.lkTreeHTML=(key, sel, at)=>{
 };
 function thumbBg(id){ // خلفية من خلفياتي كصورة مصغّرة
   const land=isLand(), W=land?160:100, H=land?100:160;
+  if(id.startsWith('a:')){ const b=(cfg.aiBg||{})[id.slice(2)]; return b?`<div style="position:absolute;inset:0;${AI.bgCss(b)}"></div>`:''; }
   if(/^[uwml]:/.test(id)){ const u=mediaURL(id); return `<div style="position:absolute;inset:0;background:#222 ${u?`url('${esc(u)}') center/cover`:''}"></div>`; }
   const b=BG.build(id==='c'?(cfg.bg.fav[0]||'p:0:0'):id, W*4, H*4); const img=b.img&&b.img!=='none'?`background-image:${b.img.replace(/"/g,"'")};background-size:50%;`:'';
   return `<div style="position:absolute;inset:0;background-color:${b.base};${img}">${b.svg?`<svg viewBox="0 0 ${W*4} ${H*4}" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${b.svg}</svg>`:''}</div>`;

@@ -3,9 +3,10 @@
 (function(){
 const S=$('settings');
 const REMOTE=!!window.REMOTE_MODE;
-const TABS=[['look','المظهر'],['el','العناصر'],['times','المواقيت والإقامة'],['sound','الأصوات'],['dhikr','الأذكار'],['occ','المناسبات والبيت'],['night','الليل والنبضة'],['sys','الجوال والنظام']];
+const TABS=[['look','المظهر'],['el','العناصر'],['times','المواقيت والإقامة'],['sound','الأصوات'],['dhikr','الأذكار'],['occ','المناسبات والبيت'],['night','الليل والنبضة'],['ai','الذكاء الاصطناعي'],['sys','الجوال والنظام']];
 let tab='look', galPal=0, galKind='p', reviewList=[], openPer='';
 const CHANGELOG=[
+  ['1.11','تبويب «الذكاء الاصطناعي»: استخراج الآيات والأحاديث والأدعية من أي نص طويل مع مصدر مختصر (رقم الآية أو «متفق عليه» و«رواه البخاري»…) ومراجعتها ثم إضافتها إلى نصوصي أو التذكيرات؛ وتصميم خلفيات بالوصف تُحفظ في «خلفيات الذكاء الاصطناعي»؛ وتأليف نغمات بالوصف واستعمالها مكان أصوات الشاشة أو في التذكيرات؛ وكتابة نص تذكير مع مصدره. يعمل بمفتاح Gemini المجاني ويُحفظ المفتاح في الجهاز فقط.'],
   ['1.10','زينة المناسبات: قناديل وهلال ونجوم في رمضان، وورود وألعاب نارية وبالونات في عيد الفطر، والكعبة وورود وألعاب نارية في الأضحى. ولكل عنصر اختيار: ظاهر طوال المناسبة، أو يظهر ثم يتلاشى، أو متحرك يعبر الشاشة، أو إيقاف، مع مدة تكرار العروض المتحركة. وتذكير العشر الأواخر بالقيام وتحرّي ليلة القدر، مع تذكير خاص في الليالي الوترية.'],
   ['1.9','أربع طرق لتغيير الخلفيات: عشوائي مع كل صلاة، أو كل فترة زمنية، أو ثابت لكل الصلوات، أو مخصص لكل صلاة. واختيار الخلفيات من شجرة: الكل أو القوالب أو الخاصة أو المفضلة، ثم فئة أصغر كاللون أو نوع الصور، ثم خلفيات بعينها. والمعلومات: العادية أو القوالب أو حسب الخلفية أو خلط. وبلا تكرار، وفاتحة نهارًا وداكنة ليلًا، وانتقال ناعم، وإخفاء خلفية من العشوائي، وزرّا «التالي» و«تثبيت الحالية». وتذكيرات قابلة للتخصيص (شاشة أو صوت أو كلاهما، والوقت والتكرار والمدة): الصلاة على النبي ﷺ يوم الجمعة، وساعة الاستجابة، وسورة الكهف، وسنن الجمعة، وأذكار الصباح قبل الشروق والمساء قبل الغروب، وإضافة تذكير جديد. وزخرفة ذهبية يوم الجمعة. '],
   ['1.8','اختيار الخلفية أو القالب لكل صلاة ولرمضان والعيدين والجمعة، أو اختيار واحد لجميع الصلوات، مع «معلوماتي» أو «معلومات القالب» لكل وقت على حدة. والعشوائي من القوالب أو من خلفياتي أو من كل الخلفيات والقوالب بلا استثناء، يتبدّل مع كل صلاة أو كل فترة زمنية، ولون الكتابة يتبع كل خلفية ليبرز عليها. وخلفيات القوالب صارت خلفيات عامة تُستعمل مع معلوماتي.'],
@@ -19,8 +20,9 @@ const CHANGELOG=[
 const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k], cfg);
 const set=(p,v)=>{ const ks=p.split('.'); let o=cfg; ks.slice(0,-1).forEach(k=>{ if(o[k]==null) o[k]={}; o=o[k]; }); o[ks[ks.length-1]]=v; };
 let applyT=null;
+window.sChanged=()=>changed();
 function changed(){ saveCfg(); clearTimeout(applyT); applyT=setTimeout(()=>{ window.applyAll&&applyAll(); }, 250); }
-const isPhoto=id=>/^[uwml]:/.test(id||'');
+const isPhoto=id=>/^[uwmla]:/.test(id||'');
 // الأفعال: في الشاشة تُنفّذ مباشرة، وفي الجوال تُرسل للشاشة
 const LocalAct={
   locate:()=>locate(false),
@@ -117,7 +119,7 @@ function remCard(r,i){ const o=openRem===r.id, w=(REMW.find(x=>x[0]===r.when)||[
    + `<div class="row"><div>يتكرر</div>${rsel(i,'every',[[0,'مرة واحدة'],[5,'كل ٥ دقائق'],[10,'كل ١٠ دقائق'],[15,'كل ١٥ دقيقة'],[20,'كل ٢٠ دقيقة'],[30,'كل ٣٠ دقيقة'],[45,'كل ٤٥ دقيقة'],[60,'كل ساعة'],[120,'كل ساعتين']],r.every)}</div>`
    + `<div class="row"><div>الطريقة</div>${rsel(i,'how',[['screen','شاشة'],['sound','صوت'],['both','شاشة وصوت']],r.how)}</div>`
    + (r.how!=='sound'?`<div class="row"><div>مدة الشاشة</div>${rsel(i,'dur',[5,10,15,20,30,45,60].map(v=>[v,dg(v)+' ثانية']),r.dur)}</div>`:'')
-   + (r.how!=='screen'?`<div class="row"><div>الصوت</div>${rsel(i,'snd',[['soft','رنّة ناعمة'],['rec','تسجيل'],['tts','نطق آلي']],r.snd)}</div>`+(r.snd==='rec'?`<div class="row"><div>التسجيل<span class="d">${r.rec?'موجود ✓':'لم يُسجّل'}</span></div><div style="display:flex;gap:6px">${ACT.record?`<button class="btn" data-rrec="${i}">🎙 تسجيل</button>`:''}<button class="btn" data-rfile="${i}">ملف</button></div></div>`:''):'')
+   + (r.how!=='screen'?`<div class="row"><div>الصوت</div>${rsel(i,'snd',[['soft','رنّة ناعمة'],['rec','تسجيل'],['tts','نطق آلي']].concat((cfg.aiTones||[]).map(t=>['ai:'+t.id,'نغمة: '+t.name])),r.snd)}</div>`+(r.snd==='rec'?`<div class="row"><div>التسجيل<span class="d">${r.rec?'موجود ✓':'لم يُسجّل'}</span></div><div style="display:flex;gap:6px">${ACT.record?`<button class="btn" data-rrec="${i}">🎙 تسجيل</button>`:''}<button class="btn" data-rfile="${i}">ملف</button></div></div>`:''):'')
    + `<div class="row"><div></div><div style="display:flex;gap:6px"><button class="btn" data-rtest="${esc(r.id)}">▶ تجربة</button>${/^(salah|hour|kahf|sunnah|morning|evening|lastTen)$/.test(r.id)?'':`<button class="btn r" data-rdel="${i}">حذف</button>`}</div></div>`
    + `</div>`:''}</div>`; }
 function rowCard(k, extra){ const o=openRow===k, r=rowOf2(k); return `<div class="elc${o?' open':''}"><button class="elh" data-lrow="${k}"><span>${LOOK_LBL[k]}</span><span class="els" style="font-size:14px">${esc(r.on===false?'معطّل':lkSummary(selOf2(k)))}</span><span class="ela">${o?'▾':'◂'}</span></button>${o?`<div class="elb">${extra||''}${selBlock(k)}</div>`:''}</div>`; }
@@ -174,6 +176,7 @@ function body2(){
     + sec('وضع الضيوف', sw('guest.on','تشغيل','عبارة ترحيب في سطر المناسبة') + dim(c.guest.on, `<div class="row"><div>عبارة الترحيب</div><input type="text" data-txt="guest.text" value="${esc(c.guest.text||'')}" style="width:55%"></div>` + sw('guest.mute','كتم كل الأصوات أثناءه')));
   if(tab==='night') return sec('الوضع الليلي', sw('night.on','تشغيل','شاشة سوداء بساعة خافتة ووقت الفجر') + dim(c.night.on, stp('night.after','يبدأ بعد العشاء بـ',0,300,15,'د') + stp('night.before','ينتهي قبل الفجر بـ',0,120,5,'د') + `<div class="row"><div>إضاءة الشاشة ليلًا</div><input type="range" min="0.01" max="0.5" step="0.01" value="${c.night.dim}" id="dimR" style="width:50%" aria-label="إضاءة الشاشة ليلًا"></div>`))
     + sec('نبضة الألوان', sw('pulse.on','تشغيل') + dim(c.pulse.on, stp('pulse.every','كل',1,120,1,'د') + stp('pulse.count','عدد النبضات معًا',1,6,1,'') + chips('pulse.pal',[['rainbow','ألوان الطيف'],['gold','ذهبي وأخضر'],['soft','هادئة'],['occasion','حسب المناسبة']])) + `<div class="row"><button class="btn" data-cmd="pulse">تجربة</button></div>`);
+  if(tab==='ai') return aiBody(sec);
   if(tab==='sys'){
     const log=sec('سجل التحديثات', CHANGELOG.map(([v,t])=>`<div class="row"><div><b>${dg(v)}</b><span class="d" style="font-size:14px;color:#cde">${t}</span></div></div>`).join(''));
     if(REMOTE) return sec('نسخة احتياطية', `<div class="row"><div>حفظ نسخة في جوالك<span class="d">الإعدادات والقوالب المختارة وخلفياتك وتسجيلاتك وأذكارك ونصوصك في ملف واحد</span></div><button class="btn p" id="bkSave">حفظ</button></div><div class="row"><div>استرجاع من ملف<span class="d">يستبدل إعدادات الشاشة الحالية بما في الملف</span></div><button class="btn" id="bkLoad">استرجاع</button></div>`)
@@ -246,12 +249,12 @@ function txtList(){
 }
 function thumb(id){
   const land=(typeof VW==='function')?VW()>VH():innerWidth>innerHeight, W=land?160:100, H=land?100:160;
-  const ph=isPhoto(id), url=ph?mediaURL(id):'';
+  const ph=isPhoto(id)&&!id.startsWith('a:'), url=ph?mediaURL(id):'';
   const fav=cfg.bg.fav.includes(id)||cfg.bg.photos.some(p=>p.id===id&&p.fav!==false);
   if(ph){ const unav=REMOTE&&(id.startsWith('l:')||id.startsWith('u:'));
     return `<div class="th ${land?'land':''} ${fav?'fav':''} photo" data-id="${esc(id)}" style="background-color:#222;${url&&!unav?`background-image:url('${esc(url)}');`:''}"><div class="st">${fav?'★':'☆'}</div>${unav?'<div class="nm">صورة محفوظة في الشاشة</div>':''}</div>`; }
   const b=BG.build(id, W*4, H*4);
-  const nm = id[0]==='p'?BG.PATTERNS[+id.split(':')[1]].n : id[0]==='q'?BG.PARTIALS[+id.split(':')[1]].n : '';
+  const nm = id[0]==='a'?((cfg.aiBg||{})[id.slice(2)]||{}).name||'' : id[0]==='p'?BG.PATTERNS[+id.split(':')[1]].n : id[0]==='q'?BG.PARTIALS[+id.split(':')[1]].n : '';
   const img=b.img&&b.img!=='none'?`background-image:${b.img.replace(/"/g,"'")};background-size:50%;`:'';
   return `<div class="th ${land?'land':''} ${fav?'fav':''}" data-id="${esc(id)}" style="background-color:${b.base};${img}">${b.svg?`<svg viewBox="0 0 ${W*4} ${H*4}" preserveAspectRatio="none">${b.svg}</svg>`:''}<div class="st">${fav?'★':'☆'}</div>${nm?`<div class="nm">${nm}</div>`:''}</div>`;
 }
@@ -297,12 +300,13 @@ function wire(){
   S.querySelectorAll('[data-lopen]').forEach(e=>e.onclick=()=>{ const k=e.dataset.lopen; LKOPEN[k]=LKOPEN[k]?'':'all'; redrawSettings(); });
   S.querySelectorAll('[data-tin]').forEach(e=>e.onclick=()=>{ LKOPEN[e.dataset.tin]=e.dataset.tok; redrawSettings(); });
   S.querySelectorAll('[data-ttg]').forEach(e=>{ const go=()=>{ const k=e.dataset.ttg, r=rowOf2(k); r.sel=lkToggle(selOf2(k), e.dataset.tok); lkCh(); }; e.onclick=go; e.onkeydown=ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); go(); } }; });
-  S.querySelectorAll('[data-fav]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const id=e.dataset.fav; if(/^[uwml]:/.test(id)){ const p=cfg.bg.photos.find(x=>x.id===id); if(p){ p.fav = p.fav===false; } } else { const f=cfg.bg.fav, i=f.indexOf(id); if(i>=0) f.splice(i,1); else f.push(id); } changed(); redrawSettings(); });
+  S.querySelectorAll('[data-fav]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const id=e.dataset.fav; if(/^[uwmla]:/.test(id)){ const p=cfg.bg.photos.find(x=>x.id===id); if(p){ p.fav = p.fav===false; } } else { const f=cfg.bg.fav, i=f.indexOf(id); if(i>=0) f.splice(i,1); else f.push(id); } changed(); redrawSettings(); });
   S.querySelectorAll('[data-hide]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const h=cfg.lk2.hidden, id=e.dataset.hide, i=h.indexOf(id); if(i>=0) h.splice(i,1); else h.push(id); lkCh(); });
   S.querySelectorAll('[data-lrow]').forEach(e=>e.onclick=()=>{ openRow = openRow===e.dataset.lrow ? '' : e.dataset.lrow; redrawSettings(); });
   const ln=$('lkNext'); if(ln) ln.onclick=()=>{ if(REMOTE) ACT.cmd('lknext'); else lkNext(); setTimeout(redrawSettings,300); };
   const lp=$('lkPin'); if(lp) lp.onclick=()=>{ if(REMOTE) ACT.cmd('lkpin'); else lkPin(); setTimeout(redrawSettings,300); };
   const lu=$('lkUnhide'); if(lu) lu.onclick=()=>{ cfg.lk2.hidden=[]; lkCh(); };
+  if(tab==='ai') aiBind(S);
   // الزينة
   S.querySelectorAll('[data-dopen]').forEach(e=>e.onclick=()=>{ openDeco = openDeco===e.dataset.dopen ? '' : e.dataset.dopen; redrawSettings(); });
   S.querySelectorAll('[data-dk]').forEach(e=>e.onchange=()=>{ const [o,k]=e.dataset.dk.split('.'); cfg.deco[o]=cfg.deco[o]||{}; cfg.deco[o][k]=e.value; changed(); redrawSettings(); });

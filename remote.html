@@ -69,6 +69,25 @@ html,body{height:100%;background:#0b1512;color:#eee;font-family:var(--tf)}
 #cityRes div{padding:10px;border-bottom:1px solid #1a302a;font-size:17px}
 .fpick{display:flex;align-items:center;gap:8px}
 
+.aita{width:100%;font:16px var(--tf,Tajawal),sans-serif;background:#0b1512;color:#fff;border:1px solid #2b6b5c;border-radius:8px;padding:8px;margin:4px 0;box-sizing:border-box}
+.aita.q{font-family:var(--hf,Amiri),serif;font-size:19px;line-height:1.7}
+.aiin{flex:1;min-width:0;width:100%;font:15px var(--tf,Tajawal),sans-serif;background:#0b1512;color:#fff;border:1px solid #2b6b5c;border-radius:8px;padding:8px;box-sizing:border-box}
+.aiw{display:block;color:#ffb36b;font-size:13px;margin-top:4px}.aiw.soft{color:#e9d58a}.aiok{color:#7fe0a8}
+.aibusy{color:#FAC775}
+.aires{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.aicard{background:#0d1a17;border:1px solid #2b6b5c;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.aicard.off{opacity:.45}
+.aihd{display:flex;justify-content:space-between;align-items:center}
+.aichk{display:flex;gap:8px;align-items:center;color:#FAC775;font-weight:700}.aichk input{width:20px;height:20px}
+.aigrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.aibg{background:#0d1a17;border:1px solid #2b6b5c;border-radius:12px;padding:6px;text-align:center;font-size:13px}
+.aisw{height:120px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:700 26px Cairo,sans-serif;margin-bottom:4px}
+.aiacts{display:flex;gap:4px;justify-content:center;margin-top:4px}.aiacts .btn{padding:6px 8px;font-size:13px}
+.aih3{margin:14px 0 4px;font-size:16px;color:#FAC775}
+.aihist{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.aihist .chip{background:#13302a;border:1px solid #2b6b5c;color:#cfe;border-radius:14px;padding:4px 10px;font:13px Tajawal,sans-serif}
+.aisteps{background:#0d1a17;border-radius:10px;padding:8px 12px;margin:6px 0}.aisteps summary{color:#FAC775;cursor:pointer}.aisteps ol{margin:6px 18px 6px 0;line-height:1.9}
+.btn[disabled]{opacity:.5}
 .lkSum{width:100%;text-align:right;background:#0d1a17;border:1px dashed #2b6b5c;border-radius:10px;color:#FAC775;padding:9px 12px;font:600 15px Cairo,sans-serif;display:flex;justify-content:space-between;margin:2px 0 6px}
 .lkTree{border:1px solid #1e3d35;border-radius:10px;padding:8px;margin-bottom:8px}
 .lkCrumb{font-size:14px;color:#cfe;margin-bottom:6px}
@@ -158,6 +177,7 @@ body.pvOff #settings{top:40px!important}
 <script src="remote.js"></script>
 <script src="miqat-tpl.js"></script>
 <script src="tpl.js"></script>
+<script src="ai.js"></script>
 <script src="settings.js"></script>
 <script>remoteStart();</script>
 </body>

@@ -581,6 +581,9 @@ const SND={
   alarm:()=>{ if(TN('alarm').on===false) return; const v=TN('alarm').vol??1; tone(880,0,.16,'sine',.4*v); tone(880,.24,.16,'sine',.4*v); tone(1175,.48,.22,'sine',.4*v); },
   soft:()=>{ const v=(TN('soft').vol??.35)/.35; tone(528,0,1.6,'sine',.22*v); tone(792,.05,1.2,'sine',.06*v); }
 };
+// استبدال أصوات الشاشة بنغمات الذكاء الاصطناعي
+[['beep','beep'],['toot','toot'],['chime','takbeer'],['alarm','alarm'],['soft','soft']].forEach(([k,tk])=>{ const orig=SND[k]; SND[k]=()=>{ const id=(cfg.toneSub||{})[tk]; if(id && window.AI && AI.toneById(id)){ if(tk==='alarm'&&TN('alarm').on===false) return; AI.playTone(id, TN(tk).vol??1); } else orig(); }; });
+window.previewBgId=id=>{ closeSettings(); previewBg=id; previewUntil=Date.now()+10000; applyBg(true); setTimeout(()=>{ previewBg=null; applyBg(true); },10200); };
 let audioEl=null;
 function playFile(src, fallback, vol){ if(muted()) return; src=mediaURL(src); if(!src){ fallback&&fallback(); return; } try{ if(audioEl){ audioEl.pause(); } audioEl=new Audio(src); audioEl.volume=Math.max(0,Math.min(1,cfg.snd.vol*(vol??1))); const p=audioEl.play(); if(p&&p.catch) p.catch(()=>fallback&&fallback()); }catch(e){ fallback&&fallback(); } }
 const fired={};
@@ -916,6 +919,7 @@ function remContent(r, k){
   return {top:r.title||'تذكير', t:r.text||r.title, s:r.src||''};
 }
 function remSound(r){
+  if(String(r.snd).startsWith('ai:') && window.AI && AI.playTone(r.snd.slice(3))) return;
   if(r.snd==='rec' && r.rec) playFile(r.rec);
   else if(r.snd==='tts' && A && A.speak && !muted()) { try{ A.speak((r.title||'')+'. '+(r.kind==='text'?r.text:'')); }catch(e){} }
   else SND.soft();

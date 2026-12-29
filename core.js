@@ -1,7 +1,7 @@
 // شاشة ميقاتي — المشترك بين الشاشة وصفحة التحكم
 // AboEliasEduApps-AEEA
 'use strict';
-const WEB_VER = '10';
+const WEB_VER = '11';
 const A = window.Android || null;
 const $ = id => document.getElementById(id);
 const PN = ['الفجر','الشروق','الظهر','العصر','المغرب','العشاء'];
@@ -67,6 +67,8 @@ const DEF = {
        rotate:30, sched:{}, occasion:true, friday:true, fridayPal:4, photos:[]},
   text: 'auto',
   timer: {h:0, m:10},
+  // الذكاء الاصطناعي: نغماتي، وخلفياتي المصممة، واستبدال أصوات الشاشة بنغماتي
+  aiTones: [], aiBg: {}, toneSub: {},
   _v: 0, _ts: 0, _by: ''
 };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -176,6 +178,7 @@ function mediaURL(id){
   if(id.startsWith('m:')) return MEDIA[id.slice(2)]||'';
   if(id.startsWith('l:')) return id.slice(2);
   if(id.startsWith('w:')) return WMAP[id.slice(2)]||id.slice(2);
+  if(id.startsWith('a:')){ const b=(cfg.aiBg||{})[id.slice(2)]; return b&&window.BG?BG.svgURL(b.svg).slice(5,-2):''; }
   if(id.startsWith('u:')){ const p=id.slice(2), i=p.indexOf('/files/'); return i>=0?'local/'+p.slice(i+7):p; }
   if(id.startsWith('file://')){ const i=id.indexOf('/files/'); return i>=0?'local/'+id.slice(i+7):id; }
   return id;
